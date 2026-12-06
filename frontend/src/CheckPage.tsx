@@ -34,7 +34,7 @@ export function CheckPage({ send, tenantId, form, onFormChange, openedBuild, onO
   const [outcome, setOutcome] = useState<CheckOutcome | null>(null);
   const [checking, setChecking] = useState(false);
 
-  // The catalog of the logged-in user's tenant: one request, then grouped by type for the dropdowns.
+  // The catalog of the logged-in user's tenant: one request, then grouped by type for the component cards.
   useEffect(() => {
     send<Component[]>("GET", "/api/components").then((result) => {
       if (result.ok) setCatalog(result.data);
@@ -77,25 +77,26 @@ export function CheckPage({ send, tenantId, form, onFormChange, openedBuild, onO
       <section>
         <h2>Build</h2>
 
-        <ComponentSelect id="cpu" label="CPU *" value={form.cpuId} options={ofType("Cpu")}
+        <ComponentCards name="cpu" label="CPU *" value={form.cpuId} options={ofType("Cpu")}
           onChange={(cpuId) => update({ cpuId })} />
-        <ComponentSelect id="motherboard" label="Motherboard *" value={form.motherboardId} options={ofType("Motherboard")}
+        <ComponentCards name="motherboard" label="Motherboard *" value={form.motherboardId} options={ofType("Motherboard")}
           onChange={(motherboardId) => update({ motherboardId })} />
 
-        <label htmlFor="ram">RAM * and number of modules</label>
+        <ComponentCards name="ram" label="RAM *" value={form.ramId} options={ofType("Ram")}
+          onChange={(ramId) => update({ ramId })} />
         <div className="row">
-          <ComponentSelect id="ram" value={form.ramId} options={ofType("Ram")} onChange={(ramId) => update({ ramId })} />
-          <input type="number" min={1} value={form.ramQuantity} aria-label="RAM modules"
+          <label htmlFor="ramQuantity">Number of RAM modules</label>
+          <input id="ramQuantity" type="number" min={1} value={form.ramQuantity}
             onChange={(e) => update({ ramQuantity: Number(e.target.value) })} />
         </div>
 
-        <ComponentSelect id="gpu" label="GPU (optional)" optional value={form.gpuId} options={ofType("Gpu")}
+        <ComponentCards name="gpu" label="GPU (optional)" optional value={form.gpuId} options={ofType("Gpu")}
           onChange={(gpuId) => update({ gpuId })} />
-        <ComponentSelect id="cooler" label="CPU cooler (optional)" optional value={form.cpuCoolerId} options={ofType("Cooler")}
+        <ComponentCards name="cooler" label="CPU cooler (optional)" optional value={form.cpuCoolerId} options={ofType("Cooler")}
           onChange={(cpuCoolerId) => update({ cpuCoolerId })} />
-        <ComponentSelect id="case" label="Case *" value={form.caseId} options={ofType("Case")}
+        <ComponentCards name="case" label="Case *" value={form.caseId} options={ofType("Case")}
           onChange={(caseId) => update({ caseId })} />
-        <ComponentSelect id="psu" label="PSU *" value={form.psuId} options={ofType("Psu")}
+        <ComponentCards name="psu" label="PSU *" value={form.psuId} options={ofType("Psu")}
           onChange={(psuId) => update({ psuId })} />
 
         <label>Storage (number of drives, 0 = not used)</label>
@@ -148,29 +149,41 @@ function optionText(component: Component): string {
   return `${component.name} (${component.id}) — ${component.priceEur} €`;
 }
 
-interface ComponentSelectProps {
-  id: string;
-  label?: string;
+interface ComponentCardsProps {
+  /** Name of the radio group, e.g. "cpu" (one group per component type). */
+  name: string;
+  label: string;
   optional?: boolean;
   value: string;
   options: Component[];
   onChange: (id: string) => void;
 }
 
-/** One dropdown of components. The empty first option is "none" (optional parts) or "select" (required parts). */
-function ComponentSelect({ id, label, optional = false, value, options, onChange }: ComponentSelectProps) {
+/**
+ * One component type as a group of cards. Each card is a radio button (so the keyboard works as usual).
+ * The first card means "nothing": "None" for optional parts, "Not selected" for required parts — choosing it
+ * and pressing Check shows the server's 400 answer.
+ */
+function ComponentCards({ name, label, optional = false, value, options, onChange }: ComponentCardsProps) {
   return (
-    <>
-      {label && <label htmlFor={id}>{label}</label>}
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">{optional ? "— none —" : "— select —"}</option>
+    <fieldset className="cards">
+      <legend>{label}</legend>
+      <div className="card-grid">
+        <label className={value === "" ? "card-option empty selected" : "card-option empty"}>
+          <input type="radio" name={name} value="" checked={value === ""} onChange={() => onChange("")} />
+          <span className="card-name">{optional ? "None" : "Not selected"}</span>
+        </label>
         {options.map((component) => (
-          <option key={component.id} value={component.id}>
-            {optionText(component)}
-          </option>
+          <label key={component.id} className={value === component.id ? "card-option selected" : "card-option"}>
+            <input type="radio" name={name} value={component.id} checked={value === component.id}
+              onChange={() => onChange(component.id)} />
+            <span className="card-name">{component.name}</span>
+            <span className="card-id">{component.id}</span>
+            <span className="card-price">{component.priceEur} €</span>
+          </label>
         ))}
-      </select>
-    </>
+      </div>
+    </fieldset>
   );
 }
 

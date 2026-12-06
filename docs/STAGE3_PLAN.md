@@ -111,15 +111,17 @@ Prerequisite (student): Docker Desktop (WSL2 backend) installed before Phase 3.
 
 ### Phase 7b — Frontend visual polish (optional; the student decides after Phase 7)
 Done after Phase 7 so the AI panel is styled together with the rest, not twice. Not a grading criterion.
-- [ ] Look only: `frontend/src/styles.css` (theme colours in the `:root` variables, fonts, cards, shadows, header);
-      no TypeScript change needed
-- [ ] Layout changes, if wanted (e.g. component cards instead of dropdowns): only the markup of the page components
+- [x] Look only: `frontend/src/styles.css` (theme colours in the `:root` variables, fonts, cards, shadows, header);
+      no TypeScript change needed — system fonts kept (no font files); fixed: header buttons unreadable on hover
+- [x] Layout changes, if wanted (e.g. component cards instead of dropdowns): only the markup of the page components
       (`CheckPage.tsx`, `SavedBuildsPage.tsx`, `SettingsPage.tsx`, `LoginPage.tsx`, `ReportView.tsx`, `App.tsx`);
-      `api.ts`, `buildForm.ts`, `session.ts` stay unchanged; still no compatibility logic in the frontend
+      `api.ts`, `buildForm.ts`, `session.ts` stay unchanged; still no compatibility logic in the frontend —
+      student decisions: component cards on the Check page (`CheckPage.tsx`) and a dark mode with a header switch
+      (`App.tsx` + new `theme.ts`, choice kept in `localStorage`)
 - Constraints: plain CSS, no UI component kits (CLAUDE.md); any new npm package (e.g. Tailwind) only after asking
   the student; fonts as files inside `frontend/`, not from an external CDN (the page must work offline)
 - Verify: `npm run build` green, `docker compose up --build -d`, then the click-through: demo-user login (+ wrong
-  password → 401); S7 → Rejected 600 W 1761 € (R2 + R5), S7 fixed → Approved; CPU "— select —" → 400 `cpuId`;
+  password → 401); S7 → Rejected 600 W 1761 € (R2 + R5), S7 fixed → Approved; CPU card "Not selected" → 400 `cpuId`;
   save / open / delete a build; Builder Settings Save → 403, Admin → saved; techshop margin 25 → S1 432 W,
   pcmeistrai "Dirbtuvių PC" 414 W (reset to 20); pcmeistrai Open by ID `1111…` → 404; `--scale api=2` → instance
   IDs alternate after ~10 s; F5 keeps the login, Log out → login page

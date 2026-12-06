@@ -1,62 +1,147 @@
-/* Plain CSS, no framework. Colours are defined once here (same palette as the Stage 2 page). */
+/* Plain CSS, no framework. Every colour is a variable defined once here: light below, dark in :root[data-theme="dark"]
+   (theme.ts sets data-theme). System fonts only (nothing loaded from the internet), so the page works offline. */
 :root {
-  --bg: #f5f6f8; --panel: #ffffff; --text: #1d2430; --muted: #5c6675; --border: #d8dde4;
-  --accent: #2f5bd3; --ok: #1d7a3e; --warn: #9a6200; --err: #b42318;
+  --bg: #eef1f6; --panel: #ffffff; --field: #ffffff; --subtle: #f6f8fb; --row-hover: #fafbfd;
+  --text: #1d2430; --muted: #5c6675; --border: #d8dde4; --border-strong: #b8c1ce;
+  --accent: #2f5bd3; --accent-dark: #2349b0; --accent-soft: #e8eefc; --accent-soft-hover: #d6e0fa; --accent-text: #2349b0;
+  --header: #1b2232; --header-text: #e8ecf4; --header-muted: #9aa5b8; --header-hover: #2a3347; --header-border: #3a4560;
+  --ok: #1d7a3e; --warn: #9a6200; --err: #b42318; --warn-edge: #d69a1c;
   --ok-bg: #e6f4ea; --warn-bg: #fff4dc; --err-bg: #fde8e6;
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 14px rgba(16, 24, 40, 0.06);
+  --focus: 0 0 0 3px rgba(47, 91, 211, 0.3);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #11151d; --panel: #1a202b; --field: #141922; --subtle: #212836; --row-hover: #1f2633;
+  --text: #e3e8f0; --muted: #9aa5b8; --border: #2e3746; --border-strong: #46516a;
+  --accent: #4f7cf0; --accent-dark: #3d68d8; --accent-soft: #23304d; --accent-soft-hover: #2d3d61; --accent-text: #a9c0ff;
+  --header: #0b0e14; --header-hover: #1f2633; --header-border: #2e3746;
+  --ok: #5fcf8a; --warn: #f0b44c; --err: #ff8a7a; --warn-edge: #f0b44c;
+  --ok-bg: #173324; --warn-bg: #3a2d12; --err-bg: #3d1a17;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.3);
+  --focus: 0 0 0 3px rgba(79, 124, 240, 0.45);
+  color-scheme: dark;   /* native parts (scrollbars, number spinners) follow */
 }
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
 
-header { padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--border);
-         display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
-header h1 { font-size: 18px; margin: 0; }
-header nav { display: flex; gap: 4px; }
-header .user { margin-left: auto; font-size: 14px; }
-header a { color: var(--accent); font-size: 14px; }
-button.tab { border-color: transparent; }
-button.tab.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-
-main { padding: 16px 20px; max-width: 1200px; margin: 0 auto; }
-main.two-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-main.login { max-width: 460px; padding-top: 60px; }
-section { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 16px; min-width: 0; }
-section.narrow { max-width: 520px; }
-.result-panel { position: sticky; top: 16px; align-self: start; }   /* result stays visible while the form scrolls */
-@media (max-width: 860px) { main.two-columns { grid-template-columns: minmax(0, 1fr); } .result-panel { position: static; } }
-
-h1 { font-size: 22px; margin: 0 0 8px; }
-h2 { font-size: 16px; margin: 0 0 12px; }
-section h2:not(:first-child) { margin-top: 24px; }
-label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 3px; }
-select, input, textarea { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font: inherit; background: #fff; }
-.row { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 8px; align-items: center; }
-.storage-item { margin-top: 4px; }
-.storage-item span { font-size: 14px; overflow-wrap: anywhere; }
-.save-build { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
-
-.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; align-items: center; }
-button { padding: 7px 14px; border-radius: 6px; border: 1px solid var(--border); background: #fff; font: inherit; cursor: pointer; }
+/* ---- Buttons (general rules first, so the more specific ones below always win) ----
+   :where() gives the general hover rule zero specificity: without it, it overrode the header buttons' hover and
+   painted a light background behind their light text. */
+button { padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--field); color: var(--text);
+         font: inherit; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+:where(button:not(:disabled):hover) { background: var(--subtle); border-color: var(--border-strong); }
+button:focus-visible { outline: none; box-shadow: var(--focus); }
 button:disabled { opacity: 0.6; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.primary:not(:disabled):hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; align-items: center; }
+/* Secondary buttons next to a primary one (scenario presets) and the demo-user buttons look like chips. */
+.buttons .primary ~ button:not(.primary), main.login .buttons button[type="button"] {
+  border-radius: 999px; padding: 5px 14px; background: var(--accent-soft); border-color: transparent; color: var(--accent-text); }
+.buttons .primary ~ button:not(.primary):not(:disabled):hover,
+main.login .buttons button[type="button"]:not(:disabled):hover { background: var(--accent-soft-hover); }
 
+/* ---- Header: dark bar, brand, page tabs as pills, user and links on the right ---- */
+header { padding: 10px 24px; background: var(--header); color: var(--header-text);
+         display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; box-shadow: 0 2px 8px rgba(16, 24, 40, 0.2); }
+header h1 { font-size: 18px; margin: 0 8px 0 0; letter-spacing: 0.2px; display: flex; align-items: center; gap: 8px; }
+header h1::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: #2f5bd3;
+                    box-shadow: 5px 5px 0 #7d9bf0; margin-right: 6px; }   /* small brand mark, no image needed */
+header nav { display: flex; flex-wrap: wrap; gap: 4px; }
+header .user { margin-left: auto; font-size: 14px; color: var(--header-muted); }
+header .user strong { color: var(--header-text); }
+header a { color: #b9c9f7; font-size: 14px; }
+header a:hover { color: #fff; }
+header > button { background: transparent; color: var(--header-text); border-color: var(--header-border); }
+header > button:not(:disabled):hover { background: var(--header-hover); border-color: var(--header-muted); }
+header button.tab { background: transparent; color: var(--header-muted); border-color: transparent; border-radius: 999px; }
+header button.tab:not(:disabled):hover { color: var(--header-text); background: var(--header-hover); }
+header button.tab.active, header button.tab.active:not(:disabled):hover { background: #2f5bd3; color: #fff; font-weight: 600; }
+
+/* ---- Layout and cards ---- */
+main { padding: 20px 24px; max-width: 1200px; margin: 0 auto; }
+main.two-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+main.login { max-width: 460px; padding-top: 72px; }
+section { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px;
+          min-width: 0; box-shadow: var(--shadow); }
+main > section + section { margin-top: 20px; }   /* stacked sections on one-column pages */
+main.two-columns > section + section { margin-top: 0; }
+section.narrow { max-width: 560px; }
+.result-panel { position: sticky; top: 20px; align-self: start; border-top: 4px solid var(--border); }   /* stays visible while the form scrolls */
+/* The result card's top edge takes the colour of the verdict shown in it (later rules win: red over amber over green). */
+.result-panel:has(.badge.Approved), .result-panel:has(.badge.Accepted) { border-top-color: var(--ok); }
+.result-panel:has(.badge.ApprovedWithWarnings) { border-top-color: var(--warn-edge); }
+.result-panel:has(.badge.Rejected), .result-panel:has(.badge.Failed) { border-top-color: var(--err); }
+@media (max-width: 860px) { main.two-columns { grid-template-columns: minmax(0, 1fr); } .result-panel { position: static; } }
+
+/* ---- Text ---- */
+h1 { font-size: 22px; margin: 0 0 8px; }
+h2 { font-size: 16px; margin: 0 0 12px; }
+section h2:not(:first-child) { margin-top: 26px; }
+main.login h1 { font-size: 24px; }
+label { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin: 12px 0 4px; }
+.muted { color: var(--muted); font-size: 13px; }
+.notice { background: var(--ok-bg); color: var(--ok); padding: 8px 12px; border-radius: 8px; }
+a { color: var(--accent); }
+
+/* ---- Form fields ---- */
+select, input, textarea { width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit;
+                          background: var(--field); color: var(--text); transition: border-color 0.15s, box-shadow 0.15s; }
+select:hover, input:hover, textarea:hover { border-color: var(--border-strong); }
+select:focus, input:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus); }
+textarea { resize: vertical; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 8px; align-items: center; margin-top: 8px; }
+.row label { margin: 0; }
+.storage-item { margin-top: 4px; padding: 2px 0; }
+.storage-item span { font-size: 14px; overflow-wrap: anywhere; }
+.save-build { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--border); }
+
+/* ---- Component cards (Check page): radio buttons drawn as cards ---- */
+fieldset.cards { border: none; padding: 0; margin: 16px 0 0; min-width: 0; }
+fieldset.cards legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.card-option { position: relative; display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 9px 11px;
+               border: 1px solid var(--border); border-radius: 8px; background: var(--field); color: var(--text);
+               cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, background 0.15s; }
+.card-option:hover { border-color: var(--border-strong); background: var(--row-hover); }
+.card-option input { position: absolute; opacity: 0; pointer-events: none; width: auto; }   /* hidden, still usable by keyboard */
+.card-option:has(input:focus-visible) { box-shadow: var(--focus); }
+.card-option.selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.card-option.empty { justify-content: center; color: var(--muted); border-style: dashed; }
+.card-option.empty.selected { color: var(--accent-text); }
+.card-name { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.card-id { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.card-price { font-size: 13px; font-weight: 600; color: var(--accent-text); }
+
+/* ---- Status badges and outcomes ---- */
 .badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; }
-.Approved { background: var(--ok-bg); color: var(--ok); }
+.Approved, .Accepted { background: var(--ok-bg); color: var(--ok); }   /* Accepted: AI generator result */
 .ApprovedWithWarnings { background: var(--warn-bg); color: var(--warn); }
-.Rejected { background: var(--err-bg); color: var(--err); }
-.Accepted { background: var(--ok-bg); color: var(--ok); }   /* AI generator result */
-.Failed { background: var(--err-bg); color: var(--err); }
+.Rejected, .Failed { background: var(--err-bg); color: var(--err); }
+.summary { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-bottom: 14px; }
 td.outcome-ok { color: var(--ok); font-weight: 600; }
 td.outcome-bad { color: var(--err); font-weight: 600; }
 ul.problems { margin: 0; padding-left: 18px; }
-.summary { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-bottom: 12px; }
-.muted { color: var(--muted); font-size: 13px; }
-.notice { background: var(--ok-bg); color: var(--ok); padding: 8px 12px; border-radius: 6px; }
 
-.table-wrap { overflow-x: auto; }
+/* ---- Tables ---- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+tr:last-child > th, tr:last-child > td { border-bottom: none; }
+thead th { background: var(--subtle); font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
+tbody th { font-weight: 600; width: 34%; background: var(--subtle); }   /* label column, e.g. the parts of a generated build */
+tbody tr:hover > td { background: var(--row-hover); }
 td.sev-Error { color: var(--err); font-weight: 600; }
 td.sev-Warning { color: var(--warn); font-weight: 600; }
 td.actions { white-space: nowrap; }
 td.actions button + button { margin-left: 6px; }
-pre { background: var(--bg); padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 12px; }
+/* Rule codes such as R2-COOLER-HEIGHT stay on one line, except on phones (there the message needs the width). */
+@media (min-width: 601px) { .result-panel thead + tbody td:first-child { white-space: nowrap; } }
+
+/* ---- Raw JSON ---- */
+details { margin-top: 14px; }
+summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+summary:hover { color: var(--text); }
+pre { background: var(--subtle); border: 1px solid var(--border); padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 12px; }

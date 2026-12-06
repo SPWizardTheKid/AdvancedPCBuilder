@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AiPage } from "./AiPage";
 import { createSend, type BuildRequest, type LoginResponse, type SavedBuild } from "./api";
 import { emptyForm, fromRequest, type BuildForm } from "./buildForm";
@@ -7,6 +7,7 @@ import { LoginPage } from "./LoginPage";
 import { SavedBuildsPage } from "./SavedBuildsPage";
 import { SettingsPage } from "./SettingsPage";
 import { clearSession, loadSession, saveSession } from "./session";
+import { applyTheme, loadTheme, type Theme } from "./theme";
 
 type Page = "check" | "builds" | "ai" | "settings";
 
@@ -21,6 +22,10 @@ export default function App() {
   const [page, setPage] = useState<Page>("check");
   const [form, setForm] = useState<BuildForm>(emptyForm);
   const [openedBuild, setOpenedBuild] = useState<OpenedBuild | null>(null);
+  const [theme, setTheme] = useState<Theme>(loadTheme);
+
+  // Light/dark colours for every page, the login page included.
+  useEffect(() => applyTheme(theme), [theme]);
 
   function login(newSession: LoginResponse) {
     saveSession(newSession);
@@ -82,6 +87,9 @@ export default function App() {
         <span className="user">
           {session.userName} · tenant <strong>{session.tenantId}</strong> · {session.role}
         </span>
+        <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+          {theme === "dark" ? "Light mode" : "Dark mode"}
+        </button>
         <button onClick={() => logout(null)}>Log out</button>
         <a href="/scalar" target="_blank" rel="noreferrer">
           API reference
