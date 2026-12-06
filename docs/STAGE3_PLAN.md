@@ -89,11 +89,11 @@ Prerequisite (student): Docker Desktop (WSL2 backend) installed before Phase 3.
 - [x] `perf/run-perf.ps1`: run with cache off and on; `docs/perf/no-cache.json`, `docs/perf/with-cache.json`, `docs/perf/RESULTS.md` (conditions, p50/p95/p99, errors, verdict) — results committed separately after the code commit
 
 ### Phase 5 — React + TypeScript frontend
-- [ ] `frontend/` Vite + React + TS (strict): Login, Check (dropdowns with prices, quantities, fans, presets S1/S7/S7-fixed, result panel, total price, response ms), Saved builds, Settings (403 for Builder shown), AI panel (Phase 7)
-- [ ] Dev proxy to `http://localhost:5080`; `frontend/Dockerfile` (node build → nginx) + `nginx.conf` proxy `/api` → `api:8080`; `web` service in compose
-- [ ] Stateless demo moved from Phase 3: `docker compose up -d --scale api=2`, nginx spreads `/api` requests over both instances, `X-Instance-Id` alternates, same token works on both (the api host port 8080 then has to go: only nginx is published)
-- [ ] Remove `wwwroot/index.html` + `UiPageTests` (decision recorded)
-- [ ] `npm run build` green; click-through check
+- [x] `frontend/` Vite + React + TS (strict): Login, Check (dropdowns with prices, quantities, fans, presets S1/S7/S7-fixed, result panel, total price, response ms), Saved builds, Settings (403 for Builder shown); the AI panel is added in Phase 7
+- [x] Dev proxy to `http://localhost:5080`; `frontend/Dockerfile` (node build → nginx) + `nginx.conf` proxy `/api` → `api:8080`; `web` service in compose
+- [x] Stateless demo moved from Phase 3: `docker compose up -d --scale api=2`, nginx spreads `/api` requests over both instances, `X-Instance-Id` alternates, same token works on both (the api host port 8080 then has to go: only nginx is published)
+- [x] Remove `wwwroot/index.html` + `UiPageTests` (decision recorded)
+- [x] `npm run build` green; click-through check
 
 ### Phase 6 — Extensibility (2nd quality attribute, bonus)
 - [ ] Commit A: single rule list `CompatibilityRules.CreateDefault(...)` in Core used by DI and `TestEngine`; tag `qa2-baseline`
@@ -104,6 +104,7 @@ Prerequisite (student): Docker Desktop (WSL2 backend) installed before Phase 3.
 - [ ] Core/Application: `IBuildSuggestionClient` port; `BuildGeneratorService` (prompt with purpose, budget, tenant catalog; parse → resolver → budget check → engine; feedback + retry up to `Ai:MaxAttempts`; `Accepted` / `Failed` with per-attempt reasons; never returns an unchecked build)
 - [ ] Infrastructure: `GeminiBuildSuggestionClient` (HttpClient, JSON response mode, model + key from config); no key → 503
 - [ ] Api: `POST /api/ai/generate { purpose, budgetEur }`
+- [ ] Frontend: AI panel (purpose + budget → the accepted build with its report, or `Failed` with the per-attempt reasons; open the build in the check form) — moved from Phase 5
 - [ ] Tests with a fake client: valid; malformed JSON → retry; unknown/other-tenant ID → retry; Rejected → retry; over budget → retry; 3 bad → Failed
 - [ ] `tools/AdvancedPCBuilder.AiEval` + `docs/ai/EVALUATION.md` (criterion confirmed with the student in the phase review)
 

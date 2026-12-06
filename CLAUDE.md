@@ -118,5 +118,7 @@ Work **one phase at a time** from `docs/STAGE3_PLAN.md`. At the end of each phas
 dotnet build
 dotnet test
 dotnet run --project src/AdvancedPCBuilder.Api      # local, SQLite, http://localhost:5080
-docker compose up --build -d                        # full system (after copying .env.example to .env)
+cd frontend; npm install; npm run dev               # local frontend, http://localhost:5173 (proxies /api to 5080)
+cd frontend; npm run build                          # strict type check + production build
+docker compose up --build -d                        # full system (after copying .env.example to .env), http://localhost:8080
 ```

@@ -1,0 +1,57 @@
+/* Plain CSS, no framework. Colours are defined once here (same palette as the Stage 2 page). */
+:root {
+  --bg: #f5f6f8; --panel: #ffffff; --text: #1d2430; --muted: #5c6675; --border: #d8dde4;
+  --accent: #2f5bd3; --ok: #1d7a3e; --warn: #9a6200; --err: #b42318;
+  --ok-bg: #e6f4ea; --warn-bg: #fff4dc; --err-bg: #fde8e6;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+
+header { padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--border);
+         display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+header h1 { font-size: 18px; margin: 0; }
+header nav { display: flex; gap: 4px; }
+header .user { margin-left: auto; font-size: 14px; }
+header a { color: var(--accent); font-size: 14px; }
+button.tab { border-color: transparent; }
+button.tab.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+main { padding: 16px 20px; max-width: 1200px; margin: 0 auto; }
+main.two-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+main.login { max-width: 460px; padding-top: 60px; }
+section { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 16px; min-width: 0; }
+section.narrow { max-width: 520px; }
+.result-panel { position: sticky; top: 16px; align-self: start; }   /* result stays visible while the form scrolls */
+@media (max-width: 860px) { main.two-columns { grid-template-columns: minmax(0, 1fr); } .result-panel { position: static; } }
+
+h1 { font-size: 22px; margin: 0 0 8px; }
+h2 { font-size: 16px; margin: 0 0 12px; }
+section h2:not(:first-child) { margin-top: 24px; }
+label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 3px; }
+select, input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font: inherit; background: #fff; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 8px; align-items: center; }
+.storage-item { margin-top: 4px; }
+.storage-item span { font-size: 14px; overflow-wrap: anywhere; }
+.save-build { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; align-items: center; }
+button { padding: 7px 14px; border-radius: 6px; border: 1px solid var(--border); background: #fff; font: inherit; cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+.badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; }
+.Approved { background: var(--ok-bg); color: var(--ok); }
+.ApprovedWithWarnings { background: var(--warn-bg); color: var(--warn); }
+.Rejected { background: var(--err-bg); color: var(--err); }
+.summary { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-bottom: 12px; }
+.muted { color: var(--muted); font-size: 13px; }
+.notice { background: var(--ok-bg); color: var(--ok); padding: 8px 12px; border-radius: 6px; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+td.sev-Error { color: var(--err); font-weight: 600; }
+td.sev-Warning { color: var(--warn); font-weight: 600; }
+td.actions { white-space: nowrap; }
+td.actions button + button { margin-left: 6px; }
+pre { background: var(--bg); padding: 10px; border-radius: 6px; overflow-x: auto; font-size: 12px; }

@@ -1,6 +1,7 @@
 # The whole system with one command (after copying .env.example to .env and filling in its secrets):
 #   docker compose up --build -d
-# API: http://localhost:8080 (Scalar: /scalar). Stop: docker compose down (add -v to also delete the database).
+# App: http://localhost:8080 (React frontend; nginx passes /api, /scalar, /openapi and /health on to the API).
+# Stop: docker compose down (add -v to also delete the database).
 name: advancedpcbuilder
 
 # One image for "migrator" and "api": same code, same configuration (environment variables), different command.
@@ -59,16 +60,26 @@ services:
         condition: service_healthy
     restart: "no"
 
-  # The API keeps no state in memory; any number of instances can serve the same users and tokens.
+  # The API keeps no state in memory; any number of instances can serve the same users and tokens:
+  #   docker compose up -d --scale api=2
+  # No host port: only "web" is published, and nginx spreads the requests over all instances.
   api:
     <<: *api
-    ports:
-      - "8080:8080"
     depends_on:
       migrator:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+    restart: unless-stopped
+
+  # React frontend (static files) in nginx: the system's only entry point on the host.
+  web:
+    build: ./frontend
+    image: advancedpcbuilder-web
+    ports:
+      - "8080:8080"
+    depends_on:
+      - api
     restart: unless-stopped
 
   # Load test (spec §4). Not started by "up"; only on demand (perf/run-perf.ps1 runs it with the cache off and on):

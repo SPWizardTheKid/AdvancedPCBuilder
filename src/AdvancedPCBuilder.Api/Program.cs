@@ -104,8 +104,7 @@ app.Use(async (context, next) =>
     context.Response.Headers["X-Instance-Id"] = Environment.MachineName;
     await next(context);
 });
-app.UseDefaultFiles();             // "/" → wwwroot/index.html (the simple demo page)
-app.UseStaticFiles();              // serves files from wwwroot; no login needed for the page itself
+// No pages here: the React frontend (frontend/) is served by nginx, which passes /api requests on to this API.
 app.UseAuthentication();           // valid "Authorization: Bearer <token>" → HttpContext.User with its claims
 app.UseAuthorization();            // endpoint rules below: no/invalid token → 401, wrong role → 403
 

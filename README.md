@@ -33,6 +33,7 @@ data layer (EF Core query filters + a SaveChanges guard), not by the UI.
 |---|---|---|
 | Docker Desktop (WSL2 backend on Windows) with Docker Compose v2 | any recent | For the full system (PostgreSQL) |
 | .NET SDK | **10.0.404** (pinned in `global.json`; any later 10.0.x SDK is also accepted) | For tests and the local SQLite run |
+| Node.js (with npm) | 22.12 or newer (Vite 8 requires it) | Only to work on the frontend outside Docker (the Docker image builds it itself) |
 | Git | any | To clone |
 | VS Code + C# Dev Kit | any | Optional (editor) |
 | VS Code REST Client extension | any | Optional (to run `demo.http`) |
@@ -60,17 +61,21 @@ docker compose up --build -d
 
 It starts `postgres` (with a health check and a named volume) and `redis` (cache, not persisted), then the
 one-shot `migrator` (the API image with `--migrate`: applies the EF Core migrations, seeds the demo tenants,
-exits), then `api`.
-The API is at **http://localhost:8080** (`/scalar` for the API reference, `/health`). Use
-`http://localhost:8080` as `@baseUrl` in `demo.http`.
+exits), then `api` and `web`.
+Open **http://localhost:8080** — the React frontend, served by nginx (`web`), the only port published on the host.
+nginx passes `/api`, `/scalar` (API reference), `/openapi` and `/health` on to the API, so the same address also works
+as `@baseUrl` in `demo.http`.
 
 - Logs: `docker compose logs -f api` · status: `docker compose ps -a` (migrator shows `Exited (0)`)
 - Database GUI: PostgreSQL is on `localhost:5432`, database and user `advancedpcbuilder`, password from `.env`
   (or `docker compose exec postgres psql -U advancedpcbuilder`)
 - Stop: `docker compose down` (data is kept) · reset the database: `docker compose down -v`
-- Statelessness: every response has the header `X-Instance-Id` (container host name). Log in, run
-  `docker compose up -d --force-recreate api`, and the same token still works on the new instance —
-  nothing about users or sessions is kept in the API's memory.
+- Statelessness: every response has the header `X-Instance-Id` (container host name), shown in the frontend's result
+  panel next to the response time. Run `docker compose up -d --scale api=2` and wait about 10 seconds (the new
+  instance has to start, and nginx looks the API addresses up every 5 s): from then on nginx sends the requests to both
+  API instances in turn, so consecutive checks show two different instance IDs, and the same login token is accepted by
+  both — nothing about users or sessions is kept in the API's memory. `docker compose up -d --scale api=1` goes back
+  to one. (Replacing the container, `docker compose up -d --force-recreate api`, shows the same.)
 - Cache: after a check, `docker compose exec redis redis-cli --scan` lists one key per used component,
   `advancedpcbuilder:component:<tenant>:<id>`, and `advancedpcbuilder:settings:<tenant>`; an Admin change removes
   exactly the changed key, so the next check already uses the new data. Turn the cache off with `CACHE_ENABLED=false` in `.env` and `docker compose up -d`.
@@ -101,12 +106,20 @@ Demo users (password **`Demo123!`** for all of them — a public demo password, 
 | `admin@pcmeistrai` | pcmeistrai | Admin |
 | `builder@pcmeistrai` | pcmeistrai | Builder |
 
-The app listens on **http://localhost:5080**:
+The API listens on **http://localhost:5080** (`/scalar` — interactive API reference for every endpoint).
 
-- `http://localhost:5080` — simple demo page (logs in as the selected tenant's Builder): choose components (or press a preset
-  S1 / S7 / S7 fixed), press **Check**, see the status, required PSU watts, the issues table and
-  the response time. The page only calls the API below; all rules run on the server.
-- `http://localhost:5080/scalar` — interactive API reference for every endpoint.
+The frontend runs separately with the Vite development server, which passes `/api` on to port 5080
+(Node.js needed; in a second terminal):
+
+```
+cd frontend
+npm install
+npm run dev
+```
+
+Open **http://localhost:5173**, log in as a demo user, choose components (or press a scenario S1 / S7 / S7 fixed,
+techshop only), press **Check**, and see the status, required PSU watts, total price, the issues table, the response
+time and the answering instance. The frontend only calls the API; all rules run on the server.
 
 On the first start the database `src/AdvancedPCBuilder.Api/advancedpcbuilder.db` is created and
 seeded with the two tenants, their catalogs, one saved build and two users each. A database created
@@ -118,15 +131,18 @@ before login existed has no `Users` table: delete it once (see "Reset the databa
 dotnet test
 ```
 
-Expected: **220 tests, all passing** — 111 in `AdvancedPCBuilder.Core.Tests` (rules, engine, power
+Expected: **219 tests, all passing** — 111 in `AdvancedPCBuilder.Core.Tests` (rules, engine, power
 calculator with the tenant policy, scenarios S1–S7, request validation, login, settings and catalog
-validation, total price) and 109 in `AdvancedPCBuilder.Api.Tests` (HTTP integration, login and tokens, tenant
+validation, total price) and 108 in `AdvancedPCBuilder.Api.Tests` (HTTP integration, login and tokens, tenant
 isolation, per-tenant settings, Admin-only catalog management, password hashing, database provider from
-configuration, PostgreSQL migrations up to date, demo password setting, demo page is served, cache decorators
+configuration, PostgreSQL migrations up to date, demo password setting, cache decorators
 and cache invalidation through the API).
 The tests use their own test signing key, so no user-secret is needed to run them. The API tests use their own temporary SQLite file per
 test class, so they never touch the demo database, and they need neither Docker, PostgreSQL nor Redis
 (the cache tests use an in-memory `IDistributedCache`).
+
+The frontend has no test project of its own (it holds no compatibility logic); its check is the strict
+TypeScript type check that runs before every production build: `cd frontend`, `npm install`, `npm run build`.
 
 ## Performance test (main quality attribute)
 
@@ -246,22 +262,24 @@ pcmeistrai has the same models under `pm-` IDs: `pm-cpu-65-am5`, `pm-mb-atx-am5`
 
 ## Demo steps
 
-Steps 2–4 can be done on the demo page (`http://localhost:5080`), steps 2–5 with `demo.http`
-(send the login requests L1 and L2 first; request numbers in brackets) or Scalar (log in with
-`POST /api/auth/login`, then paste the token into the Bearer authentication field).
+Steps 2–5 can be done in the frontend, or with `demo.http` (send the login requests L1 and L2 first;
+request numbers in brackets) or Scalar (log in with `POST /api/auth/login`, then paste the token into the Bearer
+authentication field).
 
-1. `dotnet run --project src/AdvancedPCBuilder.Api` → open `http://localhost:5080`.
-2. Tenant `techshop`, check **S7** (preset button "S7"; `demo.http` #3): `ts-cpu-170-am5`,
+1. `docker compose up --build -d` → open `http://localhost:8080` and log in as `builder@techshop`.
+2. Tenant `techshop`, check **S7** (scenario button "S7"; `demo.http` #3): `ts-cpu-170-am5`,
    `ts-mb-atx-am5`, `ts-ram-ddr5-34`×2, `ts-gpu-250-280`, `ts-cool-air-170`, `ts-case-mid-360`,
    `ts-psu-450`, `ts-ssd-m2-1tb`×1, 2 case fans → **Rejected**: R2 cooler 5 mm too tall AND R5 PSU
    short by 150 W (required 600 W). Both errors are reported at once.
-3. Swap the cooler to `ts-cool-air-155-dual` and the PSU to `ts-psu-750` (preset "S7 fixed"; #4)
+3. Swap the cooler to `ts-cool-air-155-dual` and the PSU to `ts-psu-750` (scenario "S7 fixed"; #4)
    → **Approved**, required 600 W.
 4. Error cases: set CPU to "— select —" and press Check (#5) → **400** with `errors.cpuId`; or S4,
-   an E-ATX board in a Mini-ITX case (#6) → **Rejected** with only R1-FORM-FACTOR. On the page,
-   switching the tenant to `pcmeistrai` reloads the dropdowns with only `pm-` components.
+   an E-ATX board in a Mini-ITX case (#6) → **Rejected** with only R1-FORM-FACTOR. Logged in as a `pcmeistrai`
+   user, the dropdowns show only `pm-` components, with pcmeistrai's prices.
+   Roles: as `builder@techshop`, page **Settings** → Save → **403** from the server; as `admin@techshop` → saved.
 5. Tenant isolation (#7–#15): logged in as `admin@pcmeistrai`,
-   `GET /api/builds/11111111-1111-1111-1111-111111111111` → **404**; `PUT` and `DELETE` → **404**;
+   `GET /api/builds/11111111-1111-1111-1111-111111111111` (frontend: Saved builds → Open by ID) → **404**;
+   `PUT` and `DELETE` → **404**;
    then as `builder@techshop` the same `GET` → 200, build "Biuro PC" unchanged. pcmeistrai using `ts-` IDs
    in a check → 400 "not found". No token → 401; adding `X-Tenant-Id: techshop` to a pcmeistrai
    request changes nothing (the tenant comes only from the token).
@@ -284,14 +302,16 @@ src/
                                      SeedData, Migrations/ (PostgreSQL), CacheOptions, CachedComponentCatalog +
                                      CachedTenantSettingsStore (Redis cache decorators)
   AdvancedPCBuilder.Api/Dockerfile   multi-stage image (SDK build → ASP.NET runtime, non-root, port 8080)
-docker-compose.yml, .env.example     postgres + redis + migrator + api (+ k6, profile perf); secrets only in the git-ignored .env
+docker-compose.yml, .env.example     postgres + redis + migrator + api + web (+ k6, profile perf); secrets only in the git-ignored .env
 perf/                                check-load.js (k6 load test), run-perf.ps1 (cache off + on → docs/perf/RESULTS.md)
   AdvancedPCBuilder.Api/             Minimal API: Program.cs, Endpoints/, Contracts/ (JSON DTOs),
-                                     Auth/ (JWT options + issuer), Tenancy/ (tenant from token), demo.http,
-                                     wwwroot/index.html (demo page, plain HTML + JavaScript, no build step)
+                                     Auth/ (JWT options + issuer), Tenancy/ (tenant from token), demo.http
+frontend/                            React + TypeScript (Vite, strict), no UI library: src/api.ts (JSON types + fetch),
+                                     App.tsx (login state, pages), CheckPage, SavedBuildsPage, SettingsPage, LoginPage;
+                                     Dockerfile (Node build → nginx), nginx.conf (static files + /api round-robin)
 tests/
   AdvancedPCBuilder.Core.Tests/      pure unit tests: Rules/, Engine/, Scenarios/, Application/
-  AdvancedPCBuilder.Api.Tests/       WebApplicationFactory tests: API, tenant isolation, DbContext isolation, demo page
+  AdvancedPCBuilder.Api.Tests/       WebApplicationFactory tests: API, tenant isolation, DbContext isolation, cache
 docs/
   PSP_Kursinis_1etapas_v2.md         Stage 1 design (source of truth for the rules)
   STAGE2_PLAN.md                     implementation plan
@@ -305,5 +325,4 @@ Dependencies point inward: Api → Infrastructure → Core, Api → Core. Core d
 
 See `docs/DECISIONS.md` for the reasons.
 
-- React + TypeScript frontend
 - AI build generator
