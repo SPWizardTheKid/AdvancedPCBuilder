@@ -21,6 +21,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Fail at startup instead of silently using a wrong database, 0 W estimates or a missing/weak JWT key. ----
 DatabaseOptions database = DatabaseOptions.Parse(
     builder.Configuration["Database:Provider"], builder.Configuration.GetConnectionString("Default"));
+CacheOptions cache = CacheOptions.Parse(
+    builder.Configuration["Cache:Enabled"], builder.Configuration.GetConnectionString("Redis"));
 string demoPassword = builder.Configuration["Seed:DemoPassword"] is { Length: > 0 } configuredPassword
     ? configuredPassword
     : SeedData.DemoPassword;
@@ -30,7 +32,7 @@ JwtOptions jwtOptions = JwtOptions.FromConfiguration(builder.Configuration);
 
 // ---- Services ----
 builder.Services.AddCore(powerEstimates);
-builder.Services.AddInfrastructure(database);
+builder.Services.AddInfrastructure(database, cache);
 
 // Login token: JwtTokenIssuer creates it, JwtBearer checks it on every request (signature, issuer, audience, expiry).
 builder.Services.AddSingleton(jwtOptions);

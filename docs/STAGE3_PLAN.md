@@ -82,11 +82,11 @@ Prerequisite (student): Docker Desktop (WSL2 backend) installed before Phase 3.
 - [x] Demo password overridable by env var (`Seed__DemoPassword`, default `Demo123!`); `.env.example` documents it and `Jwt__SigningKey` (student decision, Phase 1 review). Setup must work on a fresh machine (the defence laptop)
 
 ### Phase 4 — Redis cache + performance test (main quality attribute)
-- [ ] `redis` service in compose (with health check; `api` depends on it) — moved from Phase 3
-- [ ] `CachedComponentCatalog` decorator (cache-aside, key `catalog:{tenantId}`), `CachedTenantSettingsStore` (key `settings:{tenantId}`); writes invalidate; registered only when `Cache:Enabled=true`
-- [ ] Tests with `MemoryDistributedCache`: hit/miss, invalidation, per-tenant keys
-- [ ] `perf/check-load.js` (k6): login per tenant in `setup()`, 500 VUs, random tenant + random valid 8–10 component build, thresholds p95 < 200 ms and 0 % failed
-- [ ] `perf/run-perf.ps1`: run with cache off and on; `docs/perf/no-cache.json`, `docs/perf/with-cache.json`, `docs/perf/RESULTS.md` (conditions, p50/p95/p99, errors, verdict)
+- [x] `redis` service in compose (with health check; `api` depends on it) — moved from Phase 3
+- [x] `CachedComponentCatalog` decorator (cache-aside, one key per component `component:{tenantId}:{componentId}` — student decision, was `catalog:{tenantId}`), `CachedTenantSettingsStore` (key `settings:{tenantId}`); writes invalidate; registered only when `Cache:Enabled=true`
+- [x] Tests with `MemoryDistributedCache`: hit/miss, invalidation, per-tenant keys
+- [x] `perf/check-load.js` (k6): login per tenant in `setup()`, 500 VUs, random tenant + random valid 8–10 component build, thresholds p95 < 200 ms and 0 % failed
+- [x] `perf/run-perf.ps1`: run with cache off and on; `docs/perf/no-cache.json`, `docs/perf/with-cache.json`, `docs/perf/RESULTS.md` (conditions, p50/p95/p99, errors, verdict) — results committed separately after the code commit
 
 ### Phase 5 — React + TypeScript frontend
 - [ ] `frontend/` Vite + React + TS (strict): Login, Check (dropdowns with prices, quantities, fans, presets S1/S7/S7-fixed, result panel, total price, response ms), Saved builds, Settings (403 for Builder shown), AI panel (Phase 7)

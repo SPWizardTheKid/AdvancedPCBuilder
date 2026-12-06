@@ -67,7 +67,7 @@ public class DatabaseConfigurationTests : IClassFixture<ApiFactory>
     {
         var services = new ServiceCollection();
         services.AddScoped<ITenantContext>(_ => new FixedTenantContext(ApiFactory.TechShop));
-        services.AddInfrastructure(new DatabaseOptions(provider, connectionString));
+        services.AddInfrastructure(new DatabaseOptions(provider, connectionString), new CacheOptions(Enabled: false, null));
 
         using ServiceProvider serviceProvider = services.BuildServiceProvider();
         using IServiceScope scope = serviceProvider.CreateScope();

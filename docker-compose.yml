@@ -15,6 +15,10 @@ x-api: &api
     ConnectionStrings__Default: "Host=postgres;Port=5432;Database=advancedpcbuilder;Username=advancedpcbuilder;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)};Gss Encryption Mode=Disable"
     Jwt__SigningKey: "${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env (see .env.example)}"
     Seed__DemoPassword: "${DEMO_PASSWORD:-Demo123!}"
+    # Redis cache for component catalogs and tenant settings. CACHE_ENABLED=false → every request reads PostgreSQL
+    # (the performance test runs both ways, see perf/run-perf.ps1).
+    Cache__Enabled: "${CACHE_ENABLED:-true}"
+    ConnectionStrings__Redis: "redis:6379"
 
 services:
   postgres:
@@ -29,6 +33,18 @@ services:
       - postgres-data:/var/lib/postgresql/data   # the data survives "docker compose down" (not "down -v")
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U advancedpcbuilder -d advancedpcbuilder"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # Shared cache of all API instances. It holds only copies of database data, so nothing is persisted:
+  # after a restart the cache is simply empty and fills again.
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -51,7 +67,21 @@ services:
     depends_on:
       migrator:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
     restart: unless-stopped
+
+  # Load test (spec §4). Not started by "up"; only on demand (perf/run-perf.ps1 runs it with the cache off and on):
+  #   docker compose --profile perf run --rm k6 run /perf/check-load.js
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: ["perf"]
+    environment:
+      BASE_URL: "http://api:8080"
+      DEMO_PASSWORD: "${DEMO_PASSWORD:-Demo123!}"
+    volumes:
+      - ./perf:/perf:ro
+      - ./docs/perf:/results
 
 volumes:
   postgres-data:

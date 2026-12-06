@@ -58,8 +58,9 @@ Then, from the repository root, **one command**:
 docker compose up --build -d
 ```
 
-It starts `postgres` (with a health check and a named volume), then the one-shot `migrator` (the API
-image with `--migrate`: applies the EF Core migrations, seeds the demo tenants, exits), then `api`.
+It starts `postgres` (with a health check and a named volume) and `redis` (cache, not persisted), then the
+one-shot `migrator` (the API image with `--migrate`: applies the EF Core migrations, seeds the demo tenants,
+exits), then `api`.
 The API is at **http://localhost:8080** (`/scalar` for the API reference, `/health`). Use
 `http://localhost:8080` as `@baseUrl` in `demo.http`.
 
@@ -70,6 +71,9 @@ The API is at **http://localhost:8080** (`/scalar` for the API reference, `/heal
 - Statelessness: every response has the header `X-Instance-Id` (container host name). Log in, run
   `docker compose up -d --force-recreate api`, and the same token still works on the new instance —
   nothing about users or sessions is kept in the API's memory.
+- Cache: after a check, `docker compose exec redis redis-cli --scan` lists one key per used component,
+  `advancedpcbuilder:component:<tenant>:<id>`, and `advancedpcbuilder:settings:<tenant>`; an Admin change removes
+  exactly the changed key, so the next check already uses the new data. Turn the cache off with `CACHE_ENABLED=false` in `.env` and `docker compose up -d`.
 
 ## Run locally (SQLite, no Docker)
 
@@ -114,13 +118,30 @@ before login existed has no `Users` table: delete it once (see "Reset the databa
 dotnet test
 ```
 
-Expected: **192 tests, all passing** — 111 in `AdvancedPCBuilder.Core.Tests` (rules, engine, power
+Expected: **220 tests, all passing** — 111 in `AdvancedPCBuilder.Core.Tests` (rules, engine, power
 calculator with the tenant policy, scenarios S1–S7, request validation, login, settings and catalog
-validation, total price) and 81 in `AdvancedPCBuilder.Api.Tests` (HTTP integration, login and tokens, tenant
+validation, total price) and 109 in `AdvancedPCBuilder.Api.Tests` (HTTP integration, login and tokens, tenant
 isolation, per-tenant settings, Admin-only catalog management, password hashing, database provider from
-configuration, PostgreSQL migrations up to date, demo password setting, demo page is served).
+configuration, PostgreSQL migrations up to date, demo password setting, demo page is served, cache decorators
+and cache invalidation through the API).
 The tests use their own test signing key, so no user-secret is needed to run them. The API tests use their own temporary SQLite file per
-test class, so they never touch the demo database, and they need neither Docker nor PostgreSQL.
+test class, so they never touch the demo database, and they need neither Docker, PostgreSQL nor Redis
+(the cache tests use an in-memory `IDistributedCache`).
+
+## Performance test (main quality attribute)
+
+Spec §4: 500 concurrent compatibility checks (random valid 8–10-component builds of random tenants) must have
+p95 < 200 ms and 0 % errors, measured with and without the cache. With Docker Desktop running and `.env` created,
+from the repository root (about 3 minutes):
+
+```
+powershell -ExecutionPolicy Bypass -File perf/run-perf.ps1
+```
+
+It runs `perf/check-load.js` with k6 (Docker image, no install) against the compose system twice — cache off, then
+on — and writes `docs/perf/no-cache.json`, `docs/perf/with-cache.json` and the generated report
+**`docs/perf/RESULTS.md`** (machine and conditions, p50/p90/p95/p99, errors, verdict). A single run by hand:
+`docker compose --profile perf run --rm k6 run /perf/check-load.js`.
 
 ## Configuration
 
@@ -131,6 +152,8 @@ variable with `__` instead of `:` (e.g. `Database__Provider`). `docker-compose.y
 |---|---|---|
 | `Database:Provider` | `Sqlite` (Docker: `Postgres`) | `Sqlite`: schema made by EnsureCreated on every start. `Postgres`: schema made by EF Core migrations, only when started with `--migrate` |
 | `ConnectionStrings:Default` | `Data Source=advancedpcbuilder.db` (Docker: `Host=postgres;…`) | SQLite file (relative to the working directory) or PostgreSQL connection string |
+| `Cache:Enabled` | `false` (Docker: `true`, `.env` `CACHE_ENABLED`) | Redis cache for tenant catalogs and settings; `false` → every request reads the database |
+| `ConnectionStrings:Redis` | — (Docker: `redis:6379`) | Redis address; required when the cache is on |
 | `Seed:DemoPassword` | `Demo123!` (env var `Seed__DemoPassword`, `.env` `DEMO_PASSWORD`) | Password of the 4 seeded users; used only when the database is first seeded |
 | `Jwt:SigningKey` | — (secret: user-secrets or env var `Jwt__SigningKey`) | HMAC-SHA256 key for login tokens, ≥ 32 bytes |
 | `Jwt:Issuer` / `Jwt:Audience` | `AdvancedPCBuilder` | Written into and checked in every token |
@@ -141,7 +164,8 @@ variable with `__` instead of `:` (e.g. `Database__Provider`). `docker-compose.y
 | `PowerEstimates:FanW` | 3 | Per fan (cooler fans + case fans), W |
 | `PowerEstimates:AioPumpW` | 5 | AIO pump, W |
 
-The app refuses to start if the provider is unknown, the connection string or the `PowerEstimates` section is missing
+The app refuses to start if the provider is unknown, the connection string or the `PowerEstimates` section is missing,
+`Cache:Enabled` is not `true`/`false`, or the cache is on without a Redis address
 (otherwise every estimate would silently be 0 W). The power estimates are global, the same for every tenant.
 
 The PSU **safety margin** (`required = ⌈P × (100 + margin) / 100⌉`, seeded 20 %) and the R5
@@ -257,9 +281,11 @@ src/
                                      BuildService, ports IComponentCatalog / IBuildRepository / ITenantContext
   AdvancedPCBuilder.Infrastructure/  EF Core (PostgreSQL or SQLite): AppDbContext (tenant filters + guard), entities,
                                      EfComponentCatalog, EfBuildRepository, DatabaseOptions, DatabaseInitializer,
-                                     SeedData, Migrations/ (PostgreSQL)
+                                     SeedData, Migrations/ (PostgreSQL), CacheOptions, CachedComponentCatalog +
+                                     CachedTenantSettingsStore (Redis cache decorators)
   AdvancedPCBuilder.Api/Dockerfile   multi-stage image (SDK build → ASP.NET runtime, non-root, port 8080)
-docker-compose.yml, .env.example     postgres + migrator + api; secrets only in the git-ignored .env
+docker-compose.yml, .env.example     postgres + redis + migrator + api (+ k6, profile perf); secrets only in the git-ignored .env
+perf/                                check-load.js (k6 load test), run-perf.ps1 (cache off + on → docs/perf/RESULTS.md)
   AdvancedPCBuilder.Api/             Minimal API: Program.cs, Endpoints/, Contracts/ (JSON DTOs),
                                      Auth/ (JWT options + issuer), Tenancy/ (tenant from token), demo.http,
                                      wwwroot/index.html (demo page, plain HTML + JavaScript, no build step)
@@ -279,6 +305,5 @@ Dependencies point inward: Api → Infrastructure → Core, Api → Core. Core d
 
 See `docs/DECISIONS.md` for the reasons.
 
-- Redis cache and performance evidence (load tests)
 - React + TypeScript frontend
 - AI build generator
