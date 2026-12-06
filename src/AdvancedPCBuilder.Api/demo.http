@@ -335,3 +335,41 @@ Authorization: Bearer {{techshopAdminToken}}
 ### 30. techshop's Admin deletes the new CPU → 204
 DELETE {{baseUrl}}/api/components/ts-cpu-95-am5
 Authorization: Bearer {{techshopAdminToken}}
+
+### ---------------- Extensibility: rule R9 (added without changing the engine) ----------------
+
+### 31. S1 with the 425 W 16-pin GPU on the 600 W PSU (2 × 8-pin) → 200, Rejected:
+#       R5-PSU-POWER (684 > 600) AND R9-GPU-CONNECTORS (adapter needs 3 spare 8-pin cables, PSU has 2: actual 3, limit 2)
+#       (with "psuId": "ts-psu-750" → ApprovedWithWarnings: R5 Warning + R9 Warning, the adapter works)
+POST {{baseUrl}}/api/compatibility/check
+Authorization: Bearer {{techshopToken}}
+Content-Type: application/json
+
+{
+  "cpuId": "ts-cpu-65-am5",
+  "motherboardId": "ts-mb-matx-am5",
+  "ram": { "id": "ts-ram-ddr5-34", "quantity": 2 },
+  "gpuId": "ts-gpu-425-300",
+  "cpuCoolerId": "ts-cool-air-155",
+  "caseId": "ts-case-mid-360",
+  "psuId": "ts-psu-600",
+  "storage": [ { "id": "ts-ssd-m2-1tb", "quantity": 1 } ],
+  "caseFans": 3
+}
+
+### ---------------- AI build generator (needs GEMINI_API_KEY; without it → 503) ----------------
+
+### 32. Generate a build → 200 { status: "Accepted", build, check (the engine's report), explanation, attempts }
+#       or 200 status "Failed" with every model answer's problems. Takes a few seconds.
+POST {{baseUrl}}/api/ai/generate
+Authorization: Bearer {{techshopToken}}
+Content-Type: application/json
+
+{ "purpose": "Gaming PC for 1080p games", "budgetEur": 1300 }
+
+### 33. Impossible budget (the cheapest valid techshop build costs 545 €) → 200, status "Failed", no build
+POST {{baseUrl}}/api/ai/generate
+Authorization: Bearer {{techshopToken}}
+Content-Type: application/json
+
+{ "purpose": "Gaming PC", "budgetEur": 300 }

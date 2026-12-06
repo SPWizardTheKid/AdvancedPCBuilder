@@ -127,11 +127,13 @@ Done after Phase 7 so the AI panel is styled together with the rest, not twice. 
   IDs alternate after ~10 s; F5 keeps the login, Log out → login page
 
 ### Phase 8 — README, docs, final verification
-- [ ] README rewrite (prerequisites, `.env`, ONE command, URLs, demo users, tests, env config table, demo script, perf/AI/extensibility evidence, link to the architecture document)
-- [ ] DECISIONS complete; fresh-clone check (`docker compose up --build -d`, `dotnet test`, k6 run)
+- [x] README rewrite (prerequisites, `.env`, ONE command, URLs, demo users, tests, env config table, demo script, perf/AI/extensibility evidence, link to the architecture document)
+- [x] DECISIONS complete; fresh-clone check (`docker compose up --build -d`, `dotnet test`, k6 run)
 
 ### Phase 9 — Architecture document (after implementation)
 - [ ] Fill `III-uzduoties-architekturos-dokumento-sablonas.md` from code, DECISIONS, AI_LOG, perf/AI results
+- [ ] Then rename the filled file (student decision, Phase 8 review: fill the template in place, then rename; the new
+      name is chosen in Phase 9) and update the links to it (README "Documents" table, anything else that names it)
 
 ### Phase 10 — Cloud deployment (optional, decide after Phase 8)
 
