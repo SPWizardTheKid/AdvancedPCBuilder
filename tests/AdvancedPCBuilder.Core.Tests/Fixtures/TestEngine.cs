@@ -1,9 +1,8 @@
 using AdvancedPCBuilder.Core.Domain.Compatibility;
-using AdvancedPCBuilder.Core.Domain.Compatibility.Rules;
 
 namespace AdvancedPCBuilder.Core.Tests.Fixtures;
 
-/// <summary>Creates an engine with all 9 rules, wired the same way the application wires them.</summary>
+/// <summary>Creates an engine with ALL rules, from the same list the application uses (CompatibilityRules).</summary>
 public static class TestEngine
 {
     public static CompatibilityEngine Create() => Create(TestComponents.SpecPowerEstimates);
@@ -11,19 +10,7 @@ public static class TestEngine
     public static CompatibilityEngine Create(PowerEstimates estimates)
     {
         var power = new PowerCalculator(estimates);
-        ICompatibilityRule[] rules =
-        [
-            new FormFactorRule(),
-            new CoolerHeightRule(),
-            new RadiatorMountRule(),
-            new GpuLengthRule(),
-            new SocketRule(),
-            new PsuPowerRule(power),
-            new RamTypeRule(),
-            new RamClearanceRule(),
-            new M2SataSharingRule()
-        ];
-        return new CompatibilityEngine(rules, power);
+        return new CompatibilityEngine(CompatibilityRules.CreateDefault(power), power);
     }
 
     public static PowerCalculator Power() => new(TestComponents.SpecPowerEstimates);

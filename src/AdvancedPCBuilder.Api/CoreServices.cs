@@ -1,6 +1,5 @@
 using AdvancedPCBuilder.Core.Application;
 using AdvancedPCBuilder.Core.Domain.Compatibility;
-using AdvancedPCBuilder.Core.Domain.Compatibility.Rules;
 
 namespace AdvancedPCBuilder.Api;
 
@@ -16,18 +15,13 @@ public static class CoreServices
         services.AddSingleton(estimates);
         services.AddSingleton<PowerCalculator>();
 
-        // The rules, in report order. To add a rule: write the class and add ONE line here;
-        // the engine receives all of them as IEnumerable<ICompatibilityRule> and does not change.
-        services.AddSingleton<ICompatibilityRule, FormFactorRule>();
-        services.AddSingleton<ICompatibilityRule, CoolerHeightRule>();
-        services.AddSingleton<ICompatibilityRule, RadiatorMountRule>();
-        services.AddSingleton<ICompatibilityRule, GpuLengthRule>();
-        services.AddSingleton<ICompatibilityRule, SocketRule>();
-        services.AddSingleton<ICompatibilityRule, PsuPowerRule>();
-        services.AddSingleton<ICompatibilityRule, RamTypeRule>();
-        services.AddSingleton<ICompatibilityRule, RamClearanceRule>();
-        services.AddSingleton<ICompatibilityRule, M2SataSharingRule>();
-        services.AddSingleton<CompatibilityEngine>();
+        // The engine with the rule list from Core (CompatibilityRules). A new rule is added there,
+        // not here, so the application and the unit tests always run the same rules.
+        services.AddSingleton(provider =>
+        {
+            var power = provider.GetRequiredService<PowerCalculator>();
+            return new CompatibilityEngine(CompatibilityRules.CreateDefault(power), power);
+        });
 
         // Application services use the tenant's catalog/repository (scoped), so they are scoped too.
         services.AddScoped<BuildResolver>();
