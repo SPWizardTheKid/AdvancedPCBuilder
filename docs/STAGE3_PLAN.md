@@ -96,9 +96,10 @@ Prerequisite (student): Docker Desktop (WSL2 backend) installed before Phase 3.
 - [x] `npm run build` green; click-through check
 
 ### Phase 6 — Extensibility (2nd quality attribute, bonus)
-- [ ] Commit A: single rule list `CompatibilityRules.CreateDefault(...)` in Core used by DI and `TestEngine`; tag `qa2-baseline`
-- [ ] Commit B: optional connector fields on `GpuSpec` / `PsuSpec`; `R9-GPU-CONNECTORS` `GpuPowerConnectorRule`; one registration line; seed data; new tests
-- [ ] Evidence `docs/quality/extensibility.md`: `git diff --stat qa2-baseline..HEAD` shows no change to the engine, the 9 rule files or pre-existing tests; all tests green
+- [x] Commit A: single rule list `CompatibilityRules.CreateDefault(...)` in Core used by DI and `TestEngine`; tag `qa2-baseline`
+- [x] Commit B: optional connector fields on `GpuSpec` / `PsuSpec`; `R9-GPU-CONNECTORS` `GpuPowerConnectorRule`; one registration line; seed data; new tests; tag `qa2-r9` (student decision: fixed evidence range)
+- [x] "R9 demo" button on the Check page (after `qa2-r9`, student decision)
+- [x] Evidence `docs/quality/extensibility.md`: `git diff --stat qa2-baseline..qa2-r9` shows no change to the engine, the 9 rule files or pre-existing tests; all tests green
 
 ### Phase 7 — AI build generator (Gemini, bonus)
 - [ ] Core/Application: `IBuildSuggestionClient` port; `BuildGeneratorService` (prompt with purpose, budget, tenant catalog; parse → resolver → budget check → engine; feedback + retry up to `Ai:MaxAttempts`; `Accepted` / `Failed` with per-attempt reasons; never returns an unchecked build)
@@ -138,4 +139,4 @@ Done after Phase 7 so the AI panel is styled together with the rest, not twice. 
   pcmeistrai user GET/PUT/DELETE build `1111…` → 404; Builder PUT settings → 403, Admin → 200;
   techshop margin 25 → S1 432 vs pcmeistrai 414; `--scale api=2` works with the same token.
 - `perf/run-perf.ps1` → `docs/perf/RESULTS.md` with p95 vs 200 ms and 0 % errors, with/without cache.
-- `git diff --stat qa2-baseline..HEAD` evidence; AiEval report.
+- `git diff --stat qa2-baseline..qa2-r9` evidence; AiEval report.

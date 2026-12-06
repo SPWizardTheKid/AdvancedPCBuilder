@@ -1,8 +1,9 @@
 # AdvancedPCBuilder — Stage 2 prototype
 
 A multitenant SaaS backend that checks whether a set of PC components is **physically and
-electrically compatible**. The core module is a compatibility rule engine (rules R1–R8 from the
-Stage 1 design, `docs/PSP_Kursinis_1etapas_v2.md` §3). Every check runs **all** rules and returns
+electrically compatible**. The core module is a compatibility rule engine (rules R1–R8 + R2b from the
+Stage 1 design, `docs/PSP_Kursinis_1etapas_v2.md` §3, plus R9 GPU power connectors added in Stage 3 without changing
+the engine, see `docs/quality/extensibility.md`). Every check runs **all** rules and returns
 one report:
 
 ```json
@@ -117,7 +118,7 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:5173**, log in as a demo user, choose components (or press a scenario S1 / S7 / S7 fixed,
+Open **http://localhost:5173**, log in as a demo user, choose components (or press a scenario S1 / S7 / S7 fixed / R9 demo,
 techshop only), press **Check**, and see the status, required PSU watts, total price, the issues table, the response
 time and the answering instance. The frontend only calls the API; all rules run on the server.
 
@@ -131,12 +132,12 @@ before login existed has no `Users` table: delete it once (see "Reset the databa
 dotnet test
 ```
 
-Expected: **219 tests, all passing** — 111 in `AdvancedPCBuilder.Core.Tests` (rules, engine, power
+Expected: **240 tests, all passing** — 127 in `AdvancedPCBuilder.Core.Tests` (rules incl. R9, engine, power
 calculator with the tenant policy, scenarios S1–S7, request validation, login, settings and catalog
-validation, total price) and 108 in `AdvancedPCBuilder.Api.Tests` (HTTP integration, login and tokens, tenant
+validation, total price) and 113 in `AdvancedPCBuilder.Api.Tests` (HTTP integration, login and tokens, tenant
 isolation, per-tenant settings, Admin-only catalog management, password hashing, database provider from
 configuration, PostgreSQL migrations up to date, demo password setting, cache decorators
-and cache invalidation through the API).
+and cache invalidation through the API, rule R9 with seeded and Admin-entered connector data).
 The tests use their own test signing key, so no user-secret is needed to run them. The API tests use their own temporary SQLite file per
 test class, so they never touch the demo database, and they need neither Docker, PostgreSQL nor Redis
 (the cache tests use an in-memory `IDistributedCache`).
@@ -293,8 +294,9 @@ src/
   AdvancedPCBuilder.Core/            no package references (no EF, no ASP.NET)
     Domain/Components/               component spec records (CpuSpec, CaseSpec, AirCoolerSpec, ...)
     Domain/Build/                    BuildSpecification (the resolved build the rules see)
-    Domain/Compatibility/            ICompatibilityRule, CompatibilityEngine, PowerCalculator, report types
-    Domain/Compatibility/Rules/      one class per rule (R1 ... R8)
+    Domain/Compatibility/            ICompatibilityRule, CompatibilityRules (the one rule list), CompatibilityEngine,
+                                     PowerCalculator, report types
+    Domain/Compatibility/Rules/      one class per rule (R1 ... R8, R2b, R9)
     Application/                     BuildRequest, BuildResolver (validation), CompatibilityCheckService,
                                      BuildService, ports IComponentCatalog / IBuildRepository / ITenantContext
   AdvancedPCBuilder.Infrastructure/  EF Core (PostgreSQL or SQLite): AppDbContext (tenant filters + guard), entities,
