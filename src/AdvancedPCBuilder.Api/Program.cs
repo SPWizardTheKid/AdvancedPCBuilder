@@ -92,6 +92,7 @@ api.MapAuthEndpoints();
 api.MapCompatibilityEndpoints();
 api.MapComponentEndpoints();
 api.MapBuildEndpoints();
+api.MapTenantSettingsEndpoints();
 
 app.Run();
 

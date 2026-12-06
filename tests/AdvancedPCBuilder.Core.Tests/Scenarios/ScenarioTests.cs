@@ -30,7 +30,7 @@ public class ScenarioTests
             .WithCaseFans(3)
             .Build();
 
-        CompatibilityReport report = _engine.Check(build);
+        CompatibilityReport report = _engine.Check(build, SpecPolicy);
 
         Assert.Equal(345, _power.TotalWatts(build));
         Assert.Equal(CompatibilityStatus.Approved, report.Status);
@@ -43,7 +43,7 @@ public class ScenarioTests
     {
         BuildSpecification build = S2Build(Gpu220_308);
 
-        CompatibilityReport report = _engine.Check(build);
+        CompatibilityReport report = _engine.Check(build, SpecPolicy);
 
         // 308 <= 360 - 52 = 308 (equality allowed); R7 is skipped for an AIO, so 56 mm RAM is fine.
         Assert.Equal(425, _power.TotalWatts(build));
@@ -55,7 +55,7 @@ public class ScenarioTests
     [Fact]
     public void S2Pair_GpuOneMillimetreTooLong_IsRejectedByR3()
     {
-        CompatibilityReport report = _engine.Check(S2Build(Gpu220_309));
+        CompatibilityReport report = _engine.Check(S2Build(Gpu220_309), SpecPolicy);
 
         Assert.Equal(CompatibilityStatus.Rejected, report.Status);
         CompatibilityIssue issue = Assert.Single(report.Issues);
@@ -71,7 +71,7 @@ public class ScenarioTests
     {
         BuildSpecification build = S3Build(Gpu425_300);
 
-        CompatibilityReport report = _engine.Check(build);
+        CompatibilityReport report = _engine.Check(build, SpecPolicy);
 
         // P = 625, required = ceil(625 * 1.2) = 750 <= 750 (no error), but 750 > 675 (90 % of 750).
         Assert.Equal(625, _power.TotalWatts(build));
@@ -88,7 +88,7 @@ public class ScenarioTests
         var gpu426W = new GpuSpec(LengthMm: 300, BoardPowerW: 426);
         BuildSpecification build = S3Build(gpu426W);
 
-        CompatibilityReport report = _engine.Check(build);
+        CompatibilityReport report = _engine.Check(build, SpecPolicy);
 
         // P = 626, required = ceil(751.2) = 752 > 750.
         Assert.Equal(626, _power.TotalWatts(build));
@@ -117,7 +117,7 @@ public class ScenarioTests
             .WithCaseFans(1)
             .Build();
 
-        CompatibilityReport report = _engine.Check(build);
+        CompatibilityReport report = _engine.Check(build, SpecPolicy);
 
         Assert.Equal(CompatibilityStatus.Rejected, report.Status);
         CompatibilityIssue issue = Assert.Single(report.Issues);
@@ -140,7 +140,7 @@ public class ScenarioTests
             .WithCaseFans(2)
             .Build();
 
-        CompatibilityReport report = _engine.Check(build);
+        CompatibilityReport report = _engine.Check(build, SpecPolicy);
 
         Assert.Equal(CompatibilityStatus.Rejected, report.Status);
         CompatibilityIssue issue = Assert.Single(report.Issues);
@@ -155,7 +155,7 @@ public class ScenarioTests
     [Fact]
     public void S6a_TwoM2DisableTwoSataPorts_FiveSataDrives_IsRejectedByR8()
     {
-        CompatibilityReport report = _engine.Check(S6Build(sataSsdCount: 2, hddCount: 3));
+        CompatibilityReport report = _engine.Check(S6Build(sataSsdCount: 2, hddCount: 3), SpecPolicy);
 
         // disabled = {SATA5, SATA6}; available = 6 - 2 = 4; needed 5 > 4.
         Assert.Equal(CompatibilityStatus.Rejected, report.Status);
@@ -170,7 +170,7 @@ public class ScenarioTests
     [Fact]
     public void S6b_TwoM2DisableTwoSataPorts_FourSataDrives_IsApprovedWithR8Warning()
     {
-        CompatibilityReport report = _engine.Check(S6Build(sataSsdCount: 1, hddCount: 3));
+        CompatibilityReport report = _engine.Check(S6Build(sataSsdCount: 1, hddCount: 3), SpecPolicy);
 
         Assert.Equal(CompatibilityStatus.ApprovedWithWarnings, report.Status);
         CompatibilityIssue issue = Assert.Single(report.Issues);
@@ -185,7 +185,7 @@ public class ScenarioTests
     {
         BuildSpecification build = S7Build(CoolAir170, Psu450);
 
-        CompatibilityReport report = _engine.Check(build);
+        CompatibilityReport report = _engine.Check(build, SpecPolicy);
 
         Assert.Equal(500, _power.TotalWatts(build));
         Assert.Equal(CompatibilityStatus.Rejected, report.Status);
@@ -209,7 +209,7 @@ public class ScenarioTests
     [Fact]
     public void S7Fixed_LowerCoolerAndBiggerPsu_IsApproved()
     {
-        CompatibilityReport report = _engine.Check(S7Build(CoolAir155Dual, Psu750));
+        CompatibilityReport report = _engine.Check(S7Build(CoolAir155Dual, Psu750), SpecPolicy);
 
         Assert.Equal(CompatibilityStatus.Approved, report.Status);
         Assert.Equal(600, report.RequiredPsuWatts);

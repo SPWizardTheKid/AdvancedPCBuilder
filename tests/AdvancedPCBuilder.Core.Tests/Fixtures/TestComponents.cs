@@ -1,3 +1,4 @@
+using AdvancedPCBuilder.Core.Domain.Build;
 using AdvancedPCBuilder.Core.Domain.Compatibility;
 using AdvancedPCBuilder.Core.Domain.Components;
 
@@ -18,10 +19,14 @@ public static class TestComponents
         SataSsdW = 5,
         HddW = 10,
         FanW = 3,
-        AioPumpW = 5,
-        SafetyMarginPercent = 20,
-        WarningHeadroomPercent = 10
+        AioPumpW = 5
     };
+
+    /// <summary>The spec's PSU policy (§3.3): margin 20 %, warning headroom 10 %. Also the seeded tenant settings.</summary>
+    public static readonly PowerPolicy SpecPolicy = new(SafetyMarginPercent: 20, WarningHeadroomPercent: 10);
+
+    /// <summary>What the engine gives each rule: the build plus the spec policy.</summary>
+    public static CompatibilityContext SpecContext(BuildSpecification build) => new(build, SpecPolicy);
 
     // ---- CPU ----
     // ts-cpu-65-am5

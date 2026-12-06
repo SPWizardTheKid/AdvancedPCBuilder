@@ -12,8 +12,10 @@ public sealed class RamClearanceRule : ICompatibilityRule
 {
     public string Code => RuleCodes.RamClearance;
 
-    public IEnumerable<CompatibilityIssue> Evaluate(BuildSpecification build)
+    public IEnumerable<CompatibilityIssue> Evaluate(CompatibilityContext context)
     {
+        BuildSpecification build = context.Build;
+
         if (build.Cooler is not AirCoolerSpec air)
         {
             yield break;

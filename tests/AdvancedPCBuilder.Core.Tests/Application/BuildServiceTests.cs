@@ -11,7 +11,7 @@ public class BuildServiceTests
 
     public BuildServiceTests()
     {
-        var checkService = new CompatibilityCheckService(new BuildResolver(new FakeComponentCatalog()), TestEngine.Create());
+        var checkService = new CompatibilityCheckService(new BuildResolver(new FakeComponentCatalog()), new FakeTenantSettingsStore(), TestEngine.Create());
         _service = new BuildService(_repository, checkService);
     }
 

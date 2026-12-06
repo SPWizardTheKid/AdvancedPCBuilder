@@ -7,26 +7,27 @@ namespace AdvancedPCBuilder.Core.Domain.Compatibility.Rules;
 /// required = ⌈P × (100 + SafetyMarginPercent) / 100⌉ (calculated by <see cref="PowerCalculator"/>).
 /// Error:   required &gt; psu.Wattage; difference = required − psu.Wattage.
 /// Warning: otherwise, if required × 100 &gt; psu.Wattage × (100 − WarningHeadroomPercent)
-///          (less than 10 % left for upgrades). Equality with the PSU wattage is allowed (≤).
+///          (less than headroom % left for upgrades). Equality with the PSU wattage is allowed (≤).
+/// Margin and headroom are the current tenant's <see cref="PowerPolicy"/> (spec values 20 / 10).
 /// </summary>
 public sealed class PsuPowerRule : ICompatibilityRule
 {
     private readonly PowerCalculator _power;
-    private readonly PowerEstimates _estimates;
 
-    public PsuPowerRule(PowerCalculator power, PowerEstimates estimates)
+    public PsuPowerRule(PowerCalculator power)
     {
         _power = power;
-        _estimates = estimates;
     }
 
     public string Code => RuleCodes.PsuPower;
 
-    public IEnumerable<CompatibilityIssue> Evaluate(BuildSpecification build)
+    public IEnumerable<CompatibilityIssue> Evaluate(CompatibilityContext context)
     {
-        int required = _power.RequiredPsuWatts(build);
+        BuildSpecification build = context.Build;
+
+        int required = _power.RequiredPsuWatts(build, context.Policy);
         int wattage = build.Psu.Wattage;
-        int headroom = _estimates.WarningHeadroomPercent;
+        int headroom = context.Policy.WarningHeadroomPercent;
 
         if (required > wattage)
         {

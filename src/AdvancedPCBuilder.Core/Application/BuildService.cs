@@ -89,11 +89,12 @@ public sealed class BuildService
             return ValidationResult<CompatibilityReport>.Failure(errors.ToDictionary());
         }
 
-        ValidationResult<CompatibilityReport> check = await _checkService.CheckAsync(request, cancellationToken);
+        ValidationResult<CheckResult> check = await _checkService.CheckAsync(request, cancellationToken);
         errors.AddAll(check.Errors);
 
+        // A saved build keeps only the report: prices change over time, the check shows the current total.
         return errors.HasErrors
             ? ValidationResult<CompatibilityReport>.Failure(errors.ToDictionary())
-            : check;
+            : ValidationResult<CompatibilityReport>.Success(check.Value!.Report);
     }
 }

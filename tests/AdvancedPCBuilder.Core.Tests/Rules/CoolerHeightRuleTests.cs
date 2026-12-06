@@ -15,7 +15,7 @@ public class CoolerHeightRuleTests
         // 165 <= 165
         var build = TestBuild.ValidBaseline().WithCooler(CoolAir165Tower).WithCase(CaseMid360).Build();
 
-        Assert.Empty(_rule.Evaluate(build));
+        Assert.Empty(_rule.Evaluate(SpecContext(build)));
     }
 
     [Fact]
@@ -23,7 +23,7 @@ public class CoolerHeightRuleTests
     {
         var build = TestBuild.ValidBaseline().WithCooler(CoolAir170).WithCase(CaseMid360).Build();
 
-        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(build));
+        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(SpecContext(build)));
         Assert.Equal(RuleCodes.CoolerHeight, issue.RuleCode);
         Assert.Equal(Severity.Error, issue.Severity);
         Assert.Equal(170, issue.Actual);
@@ -37,7 +37,7 @@ public class CoolerHeightRuleTests
         // The only test in the suite that checks a full message text.
         var build = TestBuild.ValidBaseline().WithCooler(CoolAir170).WithCase(CaseMid360).Build();
 
-        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(build));
+        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(SpecContext(build)));
         Assert.Equal("CPU cooler height 170 mm exceeds the case limit of 165 mm (over by 5 mm).", issue.Message);
     }
 
@@ -46,7 +46,7 @@ public class CoolerHeightRuleTests
     {
         var build = TestBuild.ValidBaseline().WithCooler(CoolAio240).WithCase(CaseItx).Build();
 
-        Assert.Empty(_rule.Evaluate(build));
+        Assert.Empty(_rule.Evaluate(SpecContext(build)));
     }
 
     [Fact]
@@ -54,6 +54,6 @@ public class CoolerHeightRuleTests
     {
         var build = TestBuild.ValidBaseline().WithCooler(null).Build();
 
-        Assert.Empty(_rule.Evaluate(build));
+        Assert.Empty(_rule.Evaluate(SpecContext(build)));
     }
 }

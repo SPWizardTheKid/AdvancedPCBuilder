@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
         services.AddScoped<IComponentCatalog, EfComponentCatalog>();
         services.AddScoped<IBuildRepository, EfBuildRepository>();
+        services.AddScoped<ITenantSettingsStore, EfTenantSettingsStore>();
         services.AddScoped<IUserStore, EfUserStore>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();   // stateless
         return services;

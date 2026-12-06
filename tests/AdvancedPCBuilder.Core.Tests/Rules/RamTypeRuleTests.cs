@@ -15,7 +15,7 @@ public class RamTypeRuleTests
         // 4 <= 4 DIMM slots
         var build = TestBuild.ValidBaseline().WithRam(RamDdr5_34, 4).Build();
 
-        Assert.Empty(_rule.Evaluate(build));
+        Assert.Empty(_rule.Evaluate(SpecContext(build)));
     }
 
     [Fact]
@@ -23,7 +23,7 @@ public class RamTypeRuleTests
     {
         var build = TestBuild.ValidBaseline().WithRam(RamDdr4_32, 2).Build();
 
-        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(build));
+        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(SpecContext(build)));
         Assert.Equal(RuleCodes.RamType, issue.RuleCode);
         Assert.Equal(Severity.Error, issue.Severity);
     }
@@ -33,7 +33,7 @@ public class RamTypeRuleTests
     {
         var build = TestBuild.ValidBaseline().WithRam(RamDdr5_34, 6).Build();
 
-        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(build));
+        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(SpecContext(build)));
         Assert.Equal(RuleCodes.RamType, issue.RuleCode);
         Assert.Equal(6, issue.Actual);
         Assert.Equal(4, issue.Limit);
@@ -45,7 +45,7 @@ public class RamTypeRuleTests
     {
         var build = TestBuild.ValidBaseline().WithRam(RamDdr4_32, 6).Build();
 
-        var issues = _rule.Evaluate(build).ToList();
+        var issues = _rule.Evaluate(SpecContext(build)).ToList();
 
         Assert.Equal(2, issues.Count);
         Assert.All(issues, issue => Assert.Equal(RuleCodes.RamType, issue.RuleCode));

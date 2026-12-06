@@ -18,7 +18,7 @@ public static class TestEngine
             new RadiatorMountRule(),
             new GpuLengthRule(),
             new SocketRule(),
-            new PsuPowerRule(power, estimates),
+            new PsuPowerRule(power),
             new RamTypeRule(),
             new RamClearanceRule(),
             new M2SataSharingRule()

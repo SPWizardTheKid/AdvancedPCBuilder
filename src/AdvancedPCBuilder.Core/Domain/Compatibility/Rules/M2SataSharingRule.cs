@@ -17,8 +17,10 @@ public sealed class M2SataSharingRule : ICompatibilityRule
 {
     public string Code => RuleCodes.M2Sata;
 
-    public IEnumerable<CompatibilityIssue> Evaluate(BuildSpecification build)
+    public IEnumerable<CompatibilityIssue> Evaluate(CompatibilityContext context)
     {
+        BuildSpecification build = context.Build;
+
         MotherboardSpec board = build.Motherboard;
         int m2Count = build.Storage
             .Where(item => item.Spec.Interface == StorageInterface.M2)

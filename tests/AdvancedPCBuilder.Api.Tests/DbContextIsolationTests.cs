@@ -122,6 +122,38 @@ public class DbContextIsolationTests : IClassFixture<ApiFactory>
         await Assert.ThrowsAsync<InvalidOperationException>(() => techshopDb.SaveChangesAsync());
     }
 
+    // ---- Tenants table (settings): filtered and guarded like tenant-owned rows ----
+
+    [Fact]
+    public async Task TechShopContext_SeesOnlyItsOwnTenantRow()
+    {
+        await using AppDbContext db = _factory.CreateDbContext(TechShop);
+
+        TenantEntity tenant = Assert.Single(await db.Tenants.ToListAsync());
+        Assert.Equal(TechShop, tenant.Id);
+    }
+
+    [Fact]
+    public async Task ChangingPcMeistraiSettings_ThroughTechShopContext_Throws_AndSettingsAreUnchanged()
+    {
+        TenantEntity foreignTenant;
+        await using (AppDbContext pcmeistraiDb = _factory.CreateDbContext(PcMeistrai))
+        {
+            foreignTenant = await pcmeistraiDb.Tenants.AsNoTracking().SingleAsync();
+        }
+
+        await using (AppDbContext techshopDb = _factory.CreateDbContext(TechShop))
+        {
+            techshopDb.Tenants.Attach(foreignTenant);   // bypasses the query filter
+            foreignTenant.SafetyMarginPercent = 0;
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => techshopDb.SaveChangesAsync());
+        }
+
+        await using AppDbContext checkDb = _factory.CreateDbContext(PcMeistrai);
+        Assert.Equal(SeedData.SpecSafetyMarginPercent, (await checkDb.Tenants.SingleAsync()).SafetyMarginPercent);
+    }
+
     /// <summary>Reads pcmeistrai's seeded build through pcmeistrai's own context (not tracked).</summary>
     private async Task<SavedBuildEntity> LoadPcMeistraiBuildAsync()
     {

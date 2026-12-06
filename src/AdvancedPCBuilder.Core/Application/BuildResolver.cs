@@ -21,7 +21,7 @@ public sealed class BuildResolver
         _catalog = catalog;
     }
 
-    public async Task<ValidationResult<BuildSpecification>> ResolveAsync(
+    public async Task<ValidationResult<ResolvedBuild>> ResolveAsync(
         BuildRequest request, CancellationToken cancellationToken = default)
     {
         var errors = new ValidationErrors();
@@ -62,15 +62,8 @@ public sealed class BuildResolver
         }
 
         // 2. Load every referenced component of this tenant in one call.
-        List<string> ids = new[] { request.CpuId, request.MotherboardId, request.Ram?.Id, request.GpuId,
-                                   request.CpuCoolerId, request.CaseId, request.PsuId }
-            .Concat(storage.Select(item => item?.Id))
-            .Where(id => !string.IsNullOrWhiteSpace(id))
-            .Select(id => id!)
-            .Distinct()
-            .ToList();
         Dictionary<string, CatalogComponent> found =
-            (await _catalog.FindByIdsAsync(ids, cancellationToken)).ToDictionary(component => component.Id);
+            (await _catalog.FindByIdsAsync(request.ReferencedIds(), cancellationToken)).ToDictionary(component => component.Id);
 
         // 3. Every given ID must exist and have the expected type.
         CpuSpec? cpu = Lookup<CpuSpec>(errors, found, "cpuId", request.CpuId, ComponentType.Cpu);
@@ -93,11 +86,11 @@ public sealed class BuildResolver
 
         if (errors.HasErrors)
         {
-            return ValidationResult<BuildSpecification>.Failure(errors.ToDictionary());
+            return ValidationResult<ResolvedBuild>.Failure(errors.ToDictionary());
         }
 
         // No errors means every required spec above was found, so the ! operators are safe.
-        return ValidationResult<BuildSpecification>.Success(new BuildSpecification(
+        var specification = new BuildSpecification(
             Cpu: cpu!,
             Motherboard: motherboard!,
             Ram: ram!,
@@ -107,7 +100,16 @@ public sealed class BuildResolver
             Case: pcCase!,
             Psu: psu!,
             Storage: storageItems,
-            CaseFanCount: request.CaseFans));
+            CaseFanCount: request.CaseFans);
+
+        // 4. Total price with this tenant's prices: every part × its quantity (optional parts may be absent).
+        int PriceOf(string? id) => string.IsNullOrWhiteSpace(id) ? 0 : found[id].PriceEur;
+        int totalPriceEur = PriceOf(request.CpuId) + PriceOf(request.MotherboardId)
+            + PriceOf(request.Ram.Id) * request.Ram.Quantity
+            + PriceOf(request.GpuId) + PriceOf(request.CpuCoolerId) + PriceOf(request.CaseId) + PriceOf(request.PsuId)
+            + storage.Sum(item => PriceOf(item!.Id) * item.Quantity);
+
+        return ValidationResult<ResolvedBuild>.Success(new ResolvedBuild(specification, totalPriceEur));
     }
 
     private static void RequireId(ValidationErrors errors, string field, string? id)

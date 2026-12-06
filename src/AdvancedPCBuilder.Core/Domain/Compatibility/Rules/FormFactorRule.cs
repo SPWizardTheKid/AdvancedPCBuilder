@@ -11,8 +11,10 @@ public sealed class FormFactorRule : ICompatibilityRule
 {
     public string Code => RuleCodes.FormFactor;
 
-    public IEnumerable<CompatibilityIssue> Evaluate(BuildSpecification build)
+    public IEnumerable<CompatibilityIssue> Evaluate(CompatibilityContext context)
     {
+        BuildSpecification build = context.Build;
+
         FormFactor boardFormFactor = build.Motherboard.FormFactor;
 
         if (build.Case.SupportedFormFactors.Contains(boardFormFactor))

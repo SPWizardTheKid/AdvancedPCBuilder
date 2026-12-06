@@ -14,7 +14,7 @@ public class FormFactorRuleTests
     {
         var build = TestBuild.ValidBaseline().WithMotherboard(MbMatxAm5).WithCase(CaseMid360).Build();
 
-        Assert.Empty(_rule.Evaluate(build));
+        Assert.Empty(_rule.Evaluate(SpecContext(build)));
     }
 
     [Fact]
@@ -22,7 +22,7 @@ public class FormFactorRuleTests
     {
         var build = TestBuild.ValidBaseline().WithMotherboard(MbEatxAm5).WithCase(CaseMid360).Build();
 
-        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(build));
+        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(SpecContext(build)));
         Assert.Equal(RuleCodes.FormFactor, issue.RuleCode);
         Assert.Equal(Severity.Error, issue.Severity);
     }
@@ -32,7 +32,7 @@ public class FormFactorRuleTests
     {
         var build = TestBuild.ValidBaseline().WithMotherboard(MbMatxAm5).WithCase(CaseItx).Build();
 
-        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(build));
+        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(SpecContext(build)));
         Assert.Equal(RuleCodes.FormFactor, issue.RuleCode);
     }
 }

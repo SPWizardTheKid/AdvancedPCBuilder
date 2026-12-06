@@ -22,7 +22,7 @@ public class M2SataSharingRuleTests
             .WithStorage((SsdM2, 3), (Hdd, 7))
             .Build();
 
-        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(build));
+        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(SpecContext(build)));
         Assert.Equal(RuleCodes.M2Sata, issue.RuleCode);
         Assert.Equal(Severity.Error, issue.Severity);
         Assert.Equal(3, issue.Actual);
@@ -38,7 +38,7 @@ public class M2SataSharingRuleTests
             .WithStorage((SsdM2, 1), (SsdSata, 3), (Hdd, 3))
             .Build();
 
-        Assert.Empty(_rule.Evaluate(build));
+        Assert.Empty(_rule.Evaluate(SpecContext(build)));
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public class M2SataSharingRuleTests
             .WithStorage((SsdM2, 1), (Hdd, 7))
             .Build();
 
-        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(build));
+        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(SpecContext(build)));
         Assert.Equal(Severity.Error, issue.Severity);
         Assert.Equal(7, issue.Actual);
         Assert.Equal(6, issue.Limit);
@@ -64,7 +64,7 @@ public class M2SataSharingRuleTests
             .WithStorage((SsdM2, 2))
             .Build();
 
-        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(build));
+        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(SpecContext(build)));
         Assert.Equal(Severity.Warning, issue.Severity);
         Assert.Equal(0, issue.Actual);
         Assert.Equal(4, issue.Limit);
@@ -79,7 +79,7 @@ public class M2SataSharingRuleTests
             .WithStorage((SsdM2, 3), (Hdd, 6))
             .Build();
 
-        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(build));
+        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(SpecContext(build)));
         Assert.Equal(Severity.Warning, issue.Severity);
         Assert.Equal(6, issue.Limit);
     }
@@ -92,7 +92,7 @@ public class M2SataSharingRuleTests
             .WithStorage((SsdM2, 3), (Hdd, 7))
             .Build();
 
-        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(build));
+        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(SpecContext(build)));
         Assert.Equal(Severity.Error, issue.Severity);
         Assert.Equal(7, issue.Actual);
         Assert.Equal(6, issue.Limit);

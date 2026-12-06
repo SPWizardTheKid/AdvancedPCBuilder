@@ -14,8 +14,10 @@ public sealed class GpuLengthRule : ICompatibilityRule
 {
     public string Code => RuleCodes.GpuLength;
 
-    public IEnumerable<CompatibilityIssue> Evaluate(BuildSpecification build)
+    public IEnumerable<CompatibilityIssue> Evaluate(CompatibilityContext context)
     {
+        BuildSpecification build = context.Build;
+
         if (build.Gpu is null)
         {
             yield break;

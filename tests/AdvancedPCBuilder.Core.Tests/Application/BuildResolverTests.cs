@@ -13,10 +13,10 @@ public class BuildResolverTests
     [Fact]
     public async Task ValidRequest_IsMappedToCatalogSpecs()
     {
-        ValidationResult<BuildSpecification> result = await _resolver.ResolveAsync(TestRequests.S1);
+        ValidationResult<ResolvedBuild> result = await _resolver.ResolveAsync(TestRequests.S1);
 
         Assert.True(result.IsValid);
-        BuildSpecification build = result.Value!;
+        BuildSpecification build = result.Value!.Specification;
         Assert.Same(Cpu65Am5, build.Cpu);
         Assert.Same(MbMatxAm5, build.Motherboard);
         Assert.Same(RamDdr5_34, build.Ram);
@@ -34,12 +34,12 @@ public class BuildResolverTests
     {
         var request = TestRequests.S1 with { GpuId = null, CpuCoolerId = null, Storage = null, CaseFans = 0 };
 
-        ValidationResult<BuildSpecification> result = await _resolver.ResolveAsync(request);
+        ValidationResult<ResolvedBuild> result = await _resolver.ResolveAsync(request);
 
         Assert.True(result.IsValid);
-        Assert.Null(result.Value!.Gpu);
-        Assert.Null(result.Value.Cooler);
-        Assert.Empty(result.Value.Storage);
+        Assert.Null(result.Value!.Specification.Gpu);
+        Assert.Null(result.Value.Specification.Cooler);
+        Assert.Empty(result.Value.Specification.Storage);
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public class BuildResolverTests
     {
         var request = TestRequests.S1 with { CpuId = null, MotherboardId = " ", Ram = null, CaseId = null, PsuId = "" };
 
-        ValidationResult<BuildSpecification> result = await _resolver.ResolveAsync(request);
+        ValidationResult<ResolvedBuild> result = await _resolver.ResolveAsync(request);
 
         Assert.False(result.IsValid);
         Assert.Null(result.Value);
@@ -61,7 +61,7 @@ public class BuildResolverTests
     {
         var request = TestRequests.S1 with { CpuId = "ts-cpu-does-not-exist" };
 
-        ValidationResult<BuildSpecification> result = await _resolver.ResolveAsync(request);
+        ValidationResult<ResolvedBuild> result = await _resolver.ResolveAsync(request);
 
         Assert.False(result.IsValid);
         Assert.Equal(["cpuId"], result.Errors.Keys);
@@ -72,7 +72,7 @@ public class BuildResolverTests
     {
         var request = TestRequests.S1 with { CpuId = "ts-gpu-200-270" };
 
-        ValidationResult<BuildSpecification> result = await _resolver.ResolveAsync(request);
+        ValidationResult<ResolvedBuild> result = await _resolver.ResolveAsync(request);
 
         Assert.False(result.IsValid);
         Assert.Equal(["cpuId"], result.Errors.Keys);
@@ -83,10 +83,10 @@ public class BuildResolverTests
     {
         var request = TestRequests.S1 with { CpuCoolerId = "ts-cool-aio-240" };
 
-        ValidationResult<BuildSpecification> result = await _resolver.ResolveAsync(request);
+        ValidationResult<ResolvedBuild> result = await _resolver.ResolveAsync(request);
 
         Assert.True(result.IsValid);
-        Assert.IsType<AioCoolerSpec>(result.Value!.Cooler);
+        Assert.IsType<AioCoolerSpec>(result.Value!.Specification.Cooler);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public class BuildResolverTests
     {
         var request = TestRequests.S1 with { Ram = new ComponentQuantity("ts-ram-ddr5-34", 0) };
 
-        ValidationResult<BuildSpecification> result = await _resolver.ResolveAsync(request);
+        ValidationResult<ResolvedBuild> result = await _resolver.ResolveAsync(request);
 
         Assert.Equal(["ram.quantity"], result.Errors.Keys);
     }
@@ -107,7 +107,7 @@ public class BuildResolverTests
             Storage = [new ComponentQuantity("ts-ssd-m2-1tb", 0), new ComponentQuantity("ts-unknown", 1)]
         };
 
-        ValidationResult<BuildSpecification> result = await _resolver.ResolveAsync(request);
+        ValidationResult<ResolvedBuild> result = await _resolver.ResolveAsync(request);
 
         Assert.Equal(["storage[0].quantity", "storage[1].id"], result.Errors.Keys.Order());
     }
@@ -121,8 +121,35 @@ public class BuildResolverTests
     {
         var request = TestRequests.S1 with { CaseFans = caseFans };
 
-        ValidationResult<BuildSpecification> result = await _resolver.ResolveAsync(request);
+        ValidationResult<ResolvedBuild> result = await _resolver.ResolveAsync(request);
 
         Assert.Equal(expectedValid, result.IsValid);
+    }
+
+    // ---- Total price (every fixture component costs 100 EUR) ----
+
+    [Fact]
+    public async Task TotalPrice_IsEveryPartTimesItsQuantity()
+    {
+        // CPU + board + 2 RAM + GPU + cooler + case + PSU + 1 SSD = 9 parts.
+        ValidationResult<ResolvedBuild> result = await _resolver.ResolveAsync(TestRequests.S1);
+
+        Assert.Equal(900, result.Value!.TotalPriceEur);
+    }
+
+    [Fact]
+    public async Task TotalPrice_OptionalPartsLeftOut_AreNotCounted_StorageQuantityIs()
+    {
+        var request = TestRequests.S1 with
+        {
+            GpuId = null,
+            CpuCoolerId = null,
+            Storage = [new ComponentQuantity("ts-ssd-m2-1tb", 2), new ComponentQuantity("ts-hdd-4tb", 3)]
+        };
+
+        ValidationResult<ResolvedBuild> result = await _resolver.ResolveAsync(request);
+
+        // CPU 1 + board 1 + RAM 2 + case 1 + PSU 1 + SSD 2 + HDD 3 = 11 parts (no GPU, no cooler).
+        Assert.Equal(1100, result.Value!.TotalPriceEur);
     }
 }

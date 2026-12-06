@@ -12,8 +12,10 @@ public sealed class RamTypeRule : ICompatibilityRule
 {
     public string Code => RuleCodes.RamType;
 
-    public IEnumerable<CompatibilityIssue> Evaluate(BuildSpecification build)
+    public IEnumerable<CompatibilityIssue> Evaluate(CompatibilityContext context)
     {
+        BuildSpecification build = context.Build;
+
         MemoryType ramType = build.Ram.MemoryType;
         MemoryType boardType = build.Motherboard.MemoryType;
 

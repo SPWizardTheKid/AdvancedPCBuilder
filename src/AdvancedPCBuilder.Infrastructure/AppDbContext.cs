@@ -7,9 +7,10 @@ namespace AdvancedPCBuilder.Infrastructure;
 /// <summary>
 /// EF Core context for ONE tenant (the one in <see cref="ITenantContext"/>). Tenant isolation is
 /// enforced here, in the data layer, by two mechanisms:
-/// 1. Global query filters: every query on tenant-owned tables gets "WHERE TenantId = @current".
+/// 1. Global query filters: every query on tenant-owned tables gets "WHERE TenantId = @current";
+///    the Tenants table gets "WHERE Id = @current" (a tenant sees only its own settings row).
 /// 2. SaveChanges guard: new rows get the current TenantId; changing or deleting a row of
-///    another tenant throws <see cref="InvalidOperationException"/>.
+///    another tenant (including another tenant's Tenants row) throws <see cref="InvalidOperationException"/>.
 /// The Users table is the one exception to (1): login must find a user before the tenant is known.
 /// </summary>
 public sealed class AppDbContext : DbContext
@@ -37,6 +38,7 @@ public sealed class AppDbContext : DbContext
             tenant.ToTable("Tenants");
             tenant.HasKey(t => t.Id);
             tenant.Property(t => t.Name).IsRequired();
+            tenant.HasQueryFilter(t => t.Id == CurrentTenantId);
         });
 
         modelBuilder.Entity<ComponentEntity>(component =>
@@ -129,6 +131,16 @@ public sealed class AppDbContext : DbContext
                     throw new InvalidOperationException(
                         $"Tenant isolation: tenant '{currentTenantId}' cannot change a row of tenant '{originalTenantId}'.");
                 }
+            }
+        }
+
+        // The Tenants table: a tenant may add (seeding) or change (settings) only its own row.
+        foreach (var entry in ChangeTracker.Entries<TenantEntity>())
+        {
+            if (entry.State is not (EntityState.Unchanged or EntityState.Detached) && entry.Entity.Id != currentTenantId)
+            {
+                throw new InvalidOperationException(
+                    $"Tenant isolation: tenant '{currentTenantId}' cannot change the settings of tenant '{entry.Entity.Id}'.");
             }
         }
     }

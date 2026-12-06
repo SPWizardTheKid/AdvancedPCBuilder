@@ -17,7 +17,7 @@ public class RamClearanceRuleTests
         var ram40 = new RamSpec(MemoryType.Ddr5, HeightMm: 40);
         var build = TestBuild.ValidBaseline().WithRam(ram40, 2).WithCooler(CoolAir155).Build();
 
-        Assert.Empty(_rule.Evaluate(build));
+        Assert.Empty(_rule.Evaluate(SpecContext(build)));
     }
 
     [Fact]
@@ -26,7 +26,7 @@ public class RamClearanceRuleTests
         var ram41 = new RamSpec(MemoryType.Ddr5, HeightMm: 41);
         var build = TestBuild.ValidBaseline().WithRam(ram41, 2).WithCooler(CoolAir155).Build();
 
-        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(build));
+        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(SpecContext(build)));
         Assert.Equal(RuleCodes.RamClearance, issue.RuleCode);
         Assert.Equal(Severity.Error, issue.Severity);
         Assert.Equal(41, issue.Actual);
@@ -39,6 +39,6 @@ public class RamClearanceRuleTests
     {
         var build = TestBuild.ValidBaseline().WithRam(RamDdr5_56, 2).WithCooler(CoolAio240).Build();
 
-        Assert.Empty(_rule.Evaluate(build));
+        Assert.Empty(_rule.Evaluate(SpecContext(build)));
     }
 }

@@ -66,11 +66,11 @@ Prerequisite (student): Docker Desktop (WSL2 backend) installed before Phase 3.
 - [x] Tests: `ApiFactory` login helper; Stage 2 `TenantIsolationTests` / `CompatibilityApiTests` adapted (same assertions, token instead of header); new: wrong password → 401, no token → 401, tampered token → 401, spoofed `X-Tenant-Id` ignored; Core `AuthService` + hasher tests
 
 ### Phase 2 — Per-tenant settings, Admin catalog management, prices
-- [ ] Core domain: global `PowerEstimates` (wattages, config) + per-tenant `PowerPolicy(SafetyMarginPercent, WarningHeadroomPercent)`; `CompatibilityContext(Build, Policy)`; `ICompatibilityRule.Evaluate(CompatibilityContext)`; `CompatibilityEngine.Check(build, policy)`; `PowerCalculator` uses the policy (one-time signature change in the 9 rules, before the extensibility baseline)
-- [ ] Core/Application: `ITenantSettingsStore`, `TenantSettingsService` (margin 0–100, headroom 0–50); check/build services load the policy first
-- [ ] Infrastructure: `Tenants.SafetyMarginPercent/WarningHeadroomPercent` (seed 20/10); `Components.PriceEur` (int, seeded prices); settings store; catalog write methods (using `ComponentSpecSerializer`)
-- [ ] Api: `GET /api/tenant/settings` (any role), `PUT /api/tenant/settings` (AdminOnly); `POST/PUT/DELETE /api/components` (AdminOnly); responses include `priceEur`
-- [ ] Tests: policy 25 % → S1 432; settings validation; Builder PUT settings → 403, Admin → 200; techshop 25 % → techshop S1 432, pcmeistrai S1 414; pcmeistrai Admin PUT/DELETE `ts-` component → 404; Builder POST component → 403
+- [x] Core domain: global `PowerEstimates` (wattages, config) + per-tenant `PowerPolicy(SafetyMarginPercent, WarningHeadroomPercent)`; `CompatibilityContext(Build, Policy)`; `ICompatibilityRule.Evaluate(CompatibilityContext)`; `CompatibilityEngine.Check(build, policy)`; `PowerCalculator` uses the policy (one-time signature change in the 9 rules, before the extensibility baseline)
+- [x] Core/Application: `ITenantSettingsStore`, `TenantSettingsService` (margin 0–100, headroom 0–50); check/build services load the policy first
+- [x] Infrastructure: `Tenants.SafetyMarginPercent/WarningHeadroomPercent` (seed 20/10); `Components.PriceEur` (int, seeded prices); settings store; catalog write methods (using `ComponentSpecSerializer`)
+- [x] Api: `GET /api/tenant/settings` (any role), `PUT /api/tenant/settings` (AdminOnly); `POST/PUT/DELETE /api/components` (AdminOnly); responses include `priceEur`
+- [x] Tests: policy 25 % → S1 432; settings validation; Builder PUT settings → 403, Admin → 200; techshop 25 % → techshop S1 432, pcmeistrai S1 414; pcmeistrai Admin PUT/DELETE `ts-` component → 404; Builder POST component → 403
 
 ### Phase 3 — PostgreSQL, migrations, containers, env config
 - [ ] Npgsql provider + EF Design; `AddInfrastructure(DatabaseOptions)` picks Npgsql/SQLite; initial Postgres migration + design-time factory; Postgres → `MigrateAsync()` + seed, SQLite → `EnsureCreated()` + seed

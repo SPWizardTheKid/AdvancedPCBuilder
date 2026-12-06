@@ -22,6 +22,13 @@ public static class ApiProblems
             title: $"{what} not found.",
             detail: $"{what} '{id}' was not found.");
 
+    /// <summary>409: the request is valid but clashes with existing data (ID already taken, component still in use).</summary>
+    public static ProblemHttpResult Conflict(string detail) =>
+        TypedResults.Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            title: "Conflict.",
+            detail: detail);
+
     /// <summary>401 for a failed login. The same text for an unknown user and a wrong password.</summary>
     public static ProblemHttpResult LoginFailed() =>
         TypedResults.Problem(

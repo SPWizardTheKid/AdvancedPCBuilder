@@ -4,7 +4,7 @@ using static AdvancedPCBuilder.Core.Tests.Fixtures.TestComponents;
 
 namespace AdvancedPCBuilder.Core.Tests.Fixtures;
 
-/// <summary>In-memory techshop catalog (ts- IDs from STAGE2_PLAN.md §4) for application tests.</summary>
+/// <summary>In-memory techshop catalog (ts- IDs from STAGE2_PLAN.md §4) for application tests; writable like the real one.</summary>
 public sealed class FakeComponentCatalog : IComponentCatalog
 {
     private readonly Dictionary<string, CatalogComponent> _components = new[]
@@ -48,5 +48,26 @@ public sealed class FakeComponentCatalog : IComponentCatalog
     public Task<CatalogComponent?> FindAsync(string id, CancellationToken cancellationToken = default) =>
         Task.FromResult(_components.GetValueOrDefault(id));
 
-    private static CatalogComponent Item(string id, ComponentType type, ComponentSpec spec) => new(id, id, type, spec);
+    public Task AddAsync(CatalogComponent component, CancellationToken cancellationToken = default)
+    {
+        _components.Add(component.Id, component);
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> UpdateAsync(CatalogComponent component, CancellationToken cancellationToken = default)
+    {
+        if (!_components.ContainsKey(component.Id))
+        {
+            return Task.FromResult(false);
+        }
+
+        _components[component.Id] = component;
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> DeleteAsync(string id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_components.Remove(id));
+
+    /// <summary>Name = ID; every fixture component costs 100 EUR (the rules never use prices).</summary>
+    private static CatalogComponent Item(string id, ComponentType type, ComponentSpec spec) => new(id, id, type, spec, PriceEur: 100);
 }

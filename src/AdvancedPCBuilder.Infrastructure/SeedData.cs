@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AdvancedPCBuilder.Infrastructure;
 
 /// <summary>
-/// Creates the database and seeds 2 tenants with their catalogs, one saved build and two users each
+/// Creates the database and seeds 2 tenants (PSU policy 20 / 10) with their priced catalogs, one saved build and two users each
 /// (STAGE2_PLAN.md §4; same numbers as Core.Tests/Fixtures/TestComponents.cs).
 /// Each tenant is seeded through its OWN tenant-scoped <see cref="AppDbContext"/>, so seeding goes
 /// through the same query filters and SaveChanges guard as normal requests (no bypass).
@@ -27,6 +27,10 @@ public static class SeedData
     /// </summary>
     public const string DemoPassword = "Demo123!";
 
+    /// <summary>Starting PSU policy of every seeded tenant: the spec values (§3.3). An Admin can change them.</summary>
+    public const int SpecSafetyMarginPercent = 20;
+    public const int SpecWarningHeadroomPercent = 10;
+
     public static async Task InitializeAsync(
         DbContextOptions<AppDbContext> options,
         CompatibilityEngine engine,
@@ -43,7 +47,13 @@ public static class SeedData
                 continue;   // already seeded
             }
 
-            db.Tenants.Add(new TenantEntity { Id = tenant.Id, Name = tenant.Name });
+            db.Tenants.Add(new TenantEntity
+            {
+                Id = tenant.Id,
+                Name = tenant.Name,
+                SafetyMarginPercent = SpecSafetyMarginPercent,
+                WarningHeadroomPercent = SpecWarningHeadroomPercent
+            });
             foreach (ComponentSeed component in tenant.Components)
             {
                 // No TenantId here: the SaveChanges guard assigns the current tenant.
@@ -52,7 +62,8 @@ public static class SeedData
                     Id = component.Id,
                     Type = ComponentSpecSerializer.TypeOf(component.Spec),
                     Name = component.Name,
-                    SpecJson = ComponentSpecSerializer.Serialize(component.Spec)
+                    SpecJson = ComponentSpecSerializer.Serialize(component.Spec),
+                    PriceEur = component.PriceEur
                 });
             }
             foreach (string role in new[] { UserRoles.Admin, UserRoles.Builder })
@@ -67,8 +78,9 @@ public static class SeedData
             }
             await db.SaveChangesAsync(cancellationToken);
 
-            var checker = new CompatibilityCheckService(new BuildResolver(new EfComponentCatalog(db)), engine);
-            ValidationResult<CompatibilityReport> check = await checker.CheckAsync(tenant.BuildRequest, cancellationToken);
+            var checker = new CompatibilityCheckService(
+                new BuildResolver(new EfComponentCatalog(db)), new EfTenantSettingsStore(db), engine);
+            ValidationResult<CheckResult> check = await checker.CheckAsync(tenant.BuildRequest, cancellationToken);
             if (!check.IsValid)
             {
                 throw new InvalidOperationException($"Seed build of tenant '{tenant.Id}' is invalid.");
@@ -76,7 +88,7 @@ public static class SeedData
 
             var repository = new EfBuildRepository(db);
             await repository.AddAsync(
-                new SavedBuild(tenant.BuildId, tenant.BuildName, tenant.BuildRequest, check.Value!, DateTimeOffset.UtcNow),
+                new SavedBuild(tenant.BuildId, tenant.BuildName, tenant.BuildRequest, check.Value!.Report, DateTimeOffset.UtcNow),
                 cancellationToken);
         }
     }
@@ -106,35 +118,35 @@ public static class SeedData
         TechShopId,
         "TechShop UAB",
         [
-            new("ts-cpu-65-am5", "CPU AM5 65 W", Cpu65Am5),
-            new("ts-cpu-120-am5", "CPU AM5 120 W", new CpuSpec("AM5", TdpW: 120)),
-            new("ts-cpu-170-am5", "CPU AM5 170 W", new CpuSpec("AM5", TdpW: 170)),
-            new("ts-cpu-65-lga1700", "CPU LGA1700 65 W", new CpuSpec("LGA1700", TdpW: 65)),
-            new("ts-mb-matx-am5", "Motherboard mATX AM5 DDR5", MbAtxAm5 with { FormFactor = FormFactor.MicroAtx }),
-            new("ts-mb-atx-am5", "Motherboard ATX AM5 DDR5", MbAtxAm5),
-            new("ts-mb-eatx-am5", "Motherboard E-ATX AM5 DDR5", MbEatxAm5),
-            new("ts-ram-ddr5-34", "RAM DDR5 module, 34 mm", RamDdr5_34),
-            new("ts-ram-ddr5-56", "RAM DDR5 module, 56 mm (tall heatsink)", new RamSpec(MemoryType.Ddr5, HeightMm: 56)),
-            new("ts-ram-ddr4-32", "RAM DDR4 module, 32 mm", new RamSpec(MemoryType.Ddr4, HeightMm: 32)),
-            new("ts-gpu-200-270", "GPU 200 W, 270 mm", Gpu200_270),
-            new("ts-gpu-220-308", "GPU 220 W, 308 mm", new GpuSpec(LengthMm: 308, BoardPowerW: 220)),
-            new("ts-gpu-220-309", "GPU 220 W, 309 mm", new GpuSpec(LengthMm: 309, BoardPowerW: 220)),
-            new("ts-gpu-425-300", "GPU 425 W, 300 mm", new GpuSpec(LengthMm: 300, BoardPowerW: 425)),
-            new("ts-gpu-250-280", "GPU 250 W, 280 mm", new GpuSpec(LengthMm: 280, BoardPowerW: 250)),
-            new("ts-cool-air-155", "Air cooler 155 mm, 1 fan", CoolAir155),
-            new("ts-cool-air-155-dual", "Air cooler 155 mm, 2 fans", CoolAir155 with { FanCount = 2 }),
-            new("ts-cool-air-160-dual", "Air cooler 160 mm, 2 fans", new AirCoolerSpec(HeightMm: 160, RamClearanceMm: 40, FanCount: 2)),
-            new("ts-cool-air-165-tower", "Tower air cooler 165 mm, RAM clearance 32 mm", new AirCoolerSpec(HeightMm: 165, RamClearanceMm: 32, FanCount: 2)),
-            new("ts-cool-air-170", "Air cooler 170 mm, 2 fans", new AirCoolerSpec(HeightMm: 170, RamClearanceMm: 40, FanCount: 2)),
-            new("ts-cool-aio-240", "AIO 240 mm", new AioCoolerSpec(RadiatorSizeMm: 240, RadiatorThicknessMm: 52, FanCount: 2)),
-            new("ts-case-mid-360", "Mid tower case (GPU up to 360 mm)", CaseMid360),
-            new("ts-case-itx", "Mini-ITX case", CaseItx),
-            new("ts-psu-450", "PSU 450 W", new PsuSpec(Wattage: 450)),
-            new("ts-psu-600", "PSU 600 W", Psu600),
-            new("ts-psu-750", "PSU 750 W", new PsuSpec(Wattage: 750)),
-            new("ts-ssd-m2-1tb", "M.2 NVMe SSD 1 TB", SsdM2),
-            new("ts-ssd-sata-1tb", "SATA SSD 1 TB", new StorageSpec(StorageInterface.SataSsd)),
-            new("ts-hdd-4tb", "HDD 4 TB", new StorageSpec(StorageInterface.Hdd))
+            new("ts-cpu-65-am5", "CPU AM5 65 W", Cpu65Am5, PriceEur: 199),
+            new("ts-cpu-120-am5", "CPU AM5 120 W", new CpuSpec("AM5", TdpW: 120), PriceEur: 289),
+            new("ts-cpu-170-am5", "CPU AM5 170 W", new CpuSpec("AM5", TdpW: 170), PriceEur: 549),
+            new("ts-cpu-65-lga1700", "CPU LGA1700 65 W", new CpuSpec("LGA1700", TdpW: 65), PriceEur: 179),
+            new("ts-mb-matx-am5", "Motherboard mATX AM5 DDR5", MbAtxAm5 with { FormFactor = FormFactor.MicroAtx }, PriceEur: 139),
+            new("ts-mb-atx-am5", "Motherboard ATX AM5 DDR5", MbAtxAm5, PriceEur: 189),
+            new("ts-mb-eatx-am5", "Motherboard E-ATX AM5 DDR5", MbEatxAm5, PriceEur: 399),
+            new("ts-ram-ddr5-34", "RAM DDR5 module, 34 mm", RamDdr5_34, PriceEur: 59),
+            new("ts-ram-ddr5-56", "RAM DDR5 module, 56 mm (tall heatsink)", new RamSpec(MemoryType.Ddr5, HeightMm: 56), PriceEur: 79),
+            new("ts-ram-ddr4-32", "RAM DDR4 module, 32 mm", new RamSpec(MemoryType.Ddr4, HeightMm: 32), PriceEur: 39),
+            new("ts-gpu-200-270", "GPU 200 W, 270 mm", Gpu200_270, PriceEur: 329),
+            new("ts-gpu-220-308", "GPU 220 W, 308 mm", new GpuSpec(LengthMm: 308, BoardPowerW: 220), PriceEur: 449),
+            new("ts-gpu-220-309", "GPU 220 W, 309 mm", new GpuSpec(LengthMm: 309, BoardPowerW: 220), PriceEur: 459),
+            new("ts-gpu-425-300", "GPU 425 W, 300 mm", new GpuSpec(LengthMm: 300, BoardPowerW: 425), PriceEur: 1599),
+            new("ts-gpu-250-280", "GPU 250 W, 280 mm", new GpuSpec(LengthMm: 280, BoardPowerW: 250), PriceEur: 599),
+            new("ts-cool-air-155", "Air cooler 155 mm, 1 fan", CoolAir155, PriceEur: 39),
+            new("ts-cool-air-155-dual", "Air cooler 155 mm, 2 fans", CoolAir155 with { FanCount = 2 }, PriceEur: 59),
+            new("ts-cool-air-160-dual", "Air cooler 160 mm, 2 fans", new AirCoolerSpec(HeightMm: 160, RamClearanceMm: 40, FanCount: 2), PriceEur: 69),
+            new("ts-cool-air-165-tower", "Tower air cooler 165 mm, RAM clearance 32 mm", new AirCoolerSpec(HeightMm: 165, RamClearanceMm: 32, FanCount: 2), PriceEur: 89),
+            new("ts-cool-air-170", "Air cooler 170 mm, 2 fans", new AirCoolerSpec(HeightMm: 170, RamClearanceMm: 40, FanCount: 2), PriceEur: 79),
+            new("ts-cool-aio-240", "AIO 240 mm", new AioCoolerSpec(RadiatorSizeMm: 240, RadiatorThicknessMm: 52, FanCount: 2), PriceEur: 119),
+            new("ts-case-mid-360", "Mid tower case (GPU up to 360 mm)", CaseMid360, PriceEur: 89),
+            new("ts-case-itx", "Mini-ITX case", CaseItx, PriceEur: 99),
+            new("ts-psu-450", "PSU 450 W", new PsuSpec(Wattage: 450), PriceEur: 59),
+            new("ts-psu-600", "PSU 600 W", Psu600, PriceEur: 79),
+            new("ts-psu-750", "PSU 750 W", new PsuSpec(Wattage: 750), PriceEur: 109),
+            new("ts-ssd-m2-1tb", "M.2 NVMe SSD 1 TB", SsdM2, PriceEur: 79),
+            new("ts-ssd-sata-1tb", "SATA SSD 1 TB", new StorageSpec(StorageInterface.SataSsd), PriceEur: 69),
+            new("ts-hdd-4tb", "HDD 4 TB", new StorageSpec(StorageInterface.Hdd), PriceEur: 89)
         ],
         TechShopBuildId,
         "Biuro PC",
@@ -148,16 +160,16 @@ public static class SeedData
         PcMeistraiId,
         "PC Meistrai MB",
         [
-            new("pm-cpu-65-am5", "CPU AM5 65 W", Cpu65Am5),
-            new("pm-mb-atx-am5", "Motherboard ATX AM5 DDR5", MbAtxAm5),
-            new("pm-mb-eatx-am5", "Motherboard E-ATX AM5 DDR5", MbEatxAm5),
-            new("pm-ram-ddr5-34", "RAM DDR5 module, 34 mm", RamDdr5_34),
-            new("pm-gpu-200-270", "GPU 200 W, 270 mm", Gpu200_270),
-            new("pm-cool-air-155", "Air cooler 155 mm, 1 fan", CoolAir155),
-            new("pm-case-mid-360", "Mid tower case (GPU up to 360 mm)", CaseMid360),
-            new("pm-case-itx", "Mini-ITX case", CaseItx),
-            new("pm-psu-600", "PSU 600 W", Psu600),
-            new("pm-ssd-m2-1tb", "M.2 NVMe SSD 1 TB", SsdM2)
+            new("pm-cpu-65-am5", "CPU AM5 65 W", Cpu65Am5, PriceEur: 209),
+            new("pm-mb-atx-am5", "Motherboard ATX AM5 DDR5", MbAtxAm5, PriceEur: 179),
+            new("pm-mb-eatx-am5", "Motherboard E-ATX AM5 DDR5", MbEatxAm5, PriceEur: 419),
+            new("pm-ram-ddr5-34", "RAM DDR5 module, 34 mm", RamDdr5_34, PriceEur: 55),
+            new("pm-gpu-200-270", "GPU 200 W, 270 mm", Gpu200_270, PriceEur: 339),
+            new("pm-cool-air-155", "Air cooler 155 mm, 1 fan", CoolAir155, PriceEur: 35),
+            new("pm-case-mid-360", "Mid tower case (GPU up to 360 mm)", CaseMid360, PriceEur: 95),
+            new("pm-case-itx", "Mini-ITX case", CaseItx, PriceEur: 105),
+            new("pm-psu-600", "PSU 600 W", Psu600, PriceEur: 75),
+            new("pm-ssd-m2-1tb", "M.2 NVMe SSD 1 TB", SsdM2, PriceEur: 85)
         ],
         PcMeistraiBuildId,
         "Dirbtuvių PC",
@@ -169,7 +181,7 @@ public static class SeedData
 
     private static readonly TenantSeed[] Tenants = [TechShop, PcMeistrai];
 
-    private sealed record ComponentSeed(string Id, string Name, ComponentSpec Spec);
+    private sealed record ComponentSeed(string Id, string Name, ComponentSpec Spec, int PriceEur);
 
     private sealed record TenantSeed(
         string Id,

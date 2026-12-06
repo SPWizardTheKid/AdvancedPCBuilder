@@ -1,12 +1,13 @@
 # Demo requests for the defence. Open in VS Code with the "REST Client" extension
 # (or in Visual Studio / Rider) and click "Send Request" above each call.
 # Start the API first:  dotnet run --project src/AdvancedPCBuilder.Api
-# Send the two login requests (L1, L2) first: the other requests use their tokens.
+# Send the login requests L1, L2 (and L5 for requests 19+) first: the other requests use their tokens.
 
 @baseUrl = http://localhost:5080
 @techshopBuild = 11111111-1111-1111-1111-111111111111
 @techshopToken = {{loginTechshop.response.body.$.token}}
 @pcmeistraiToken = {{loginPcmeistrai.response.body.$.token}}
+@techshopAdminToken = {{loginTechshopAdmin.response.body.$.token}}
 
 ### L1. Log in as techshop's Builder → 200 { token, expiresAt, userName, tenantId: "techshop", role: "Builder" }
 # @name loginTechshop
@@ -39,7 +40,7 @@ GET {{baseUrl}}/health
 GET {{baseUrl}}/api/components?type=Cpu
 Authorization: Bearer {{techshopToken}}
 
-### 2. S1 normal build → 200, status Approved, requiredPsuWatts 414, no issues
+### 2. S1 normal build → 200, status Approved, requiredPsuWatts 414, totalPriceEur 1071 (techshop prices), no issues
 POST {{baseUrl}}/api/compatibility/check
 Authorization: Bearer {{techshopToken}}
 Content-Type: application/json
@@ -225,3 +226,111 @@ Content-Type: application/json
 ### 18. Delete it → 204
 DELETE {{baseUrl}}/api/builds/{{created.response.body.$.id}}
 Authorization: Bearer {{techshopToken}}
+
+### ---------------- Tenant settings: Admin vs Builder, one tenant only ----------------
+
+### L5. Log in as techshop's Admin → 200, role "Admin"
+# @name loginTechshopAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "userName": "admin@techshop", "password": "Demo123!" }
+
+### 19. Any role may read the settings → 200 { safetyMarginPercent: 20, warningHeadroomPercent: 10 }
+GET {{baseUrl}}/api/tenant/settings
+Authorization: Bearer {{techshopToken}}
+
+### 20. Builder tries to change them → 403 Forbidden
+PUT {{baseUrl}}/api/tenant/settings
+Authorization: Bearer {{techshopToken}}
+Content-Type: application/json
+
+{ "safetyMarginPercent": 25, "warningHeadroomPercent": 10 }
+
+### 21. Admin sets techshop's margin to 25 % → 200
+PUT {{baseUrl}}/api/tenant/settings
+Authorization: Bearer {{techshopAdminToken}}
+Content-Type: application/json
+
+{ "safetyMarginPercent": 25, "warningHeadroomPercent": 10 }
+
+### 22. Now re-send request #2 (techshop S1) → requiredPsuWatts 432 (was 414).
+#      Then the same build at pcmeistrai → still 414: the setting changed only techshop.
+POST {{baseUrl}}/api/compatibility/check
+Authorization: Bearer {{pcmeistraiToken}}
+Content-Type: application/json
+
+{
+  "cpuId": "pm-cpu-65-am5",
+  "motherboardId": "pm-mb-atx-am5",
+  "ram": { "id": "pm-ram-ddr5-34", "quantity": 2 },
+  "gpuId": "pm-gpu-200-270",
+  "cpuCoolerId": "pm-cool-air-155",
+  "caseId": "pm-case-mid-360",
+  "psuId": "pm-psu-600",
+  "storage": [ { "id": "pm-ssd-m2-1tb", "quantity": 1 } ],
+  "caseFans": 3
+}
+
+### 23. Out of range → 400 with errors for both fields (margin 0–100, headroom 0–50)
+PUT {{baseUrl}}/api/tenant/settings
+Authorization: Bearer {{techshopAdminToken}}
+Content-Type: application/json
+
+{ "safetyMarginPercent": 101, "warningHeadroomPercent": 51 }
+
+### 24. Put techshop back to the spec values → 200
+PUT {{baseUrl}}/api/tenant/settings
+Authorization: Bearer {{techshopAdminToken}}
+Content-Type: application/json
+
+{ "safetyMarginPercent": 20, "warningHeadroomPercent": 10 }
+
+### ---------------- Catalog management (Admin only, own tenant only) ----------------
+
+### 25. Builder tries to add a component → 403
+POST {{baseUrl}}/api/components
+Authorization: Bearer {{techshopToken}}
+Content-Type: application/json
+
+{ "id": "ts-cpu-95-am5", "name": "CPU AM5 95 W", "type": "Cpu", "priceEur": 249, "specs": { "socket": "AM5", "tdpW": 95 } }
+
+### 26. Admin adds it → 201 + Location /api/components/ts-cpu-95-am5
+POST {{baseUrl}}/api/components
+Authorization: Bearer {{techshopAdminToken}}
+Content-Type: application/json
+
+{ "id": "ts-cpu-95-am5", "name": "CPU AM5 95 W", "type": "Cpu", "priceEur": 249, "specs": { "socket": "AM5", "tdpW": 95 } }
+
+### 27. Admin changes its price → 200, priceEur 229
+PUT {{baseUrl}}/api/components/ts-cpu-95-am5
+Authorization: Bearer {{techshopAdminToken}}
+Content-Type: application/json
+
+{ "name": "CPU AM5 95 W", "type": "Cpu", "priceEur": 229, "specs": { "socket": "AM5", "tdpW": 95 } }
+
+### 28. pcmeistrai's Admin tries to change a techshop component → 404 (as if it did not exist)
+PUT {{baseUrl}}/api/components/ts-cpu-65-am5
+Authorization: Bearer {{pcmeistraiToken}}
+Content-Type: application/json
+
+{ "name": "Hacked", "type": "Cpu", "priceEur": 1, "specs": { "socket": "AM5", "tdpW": 65 } }
+
+### 29. pcmeistrai's Admin tries to delete it → 404
+DELETE {{baseUrl}}/api/components/ts-cpu-65-am5
+Authorization: Bearer {{pcmeistraiToken}}
+
+### 29b. techshop's Admin adds the same ID again → 409 Conflict "Component 'ts-cpu-95-am5' already exists."
+POST {{baseUrl}}/api/components
+Authorization: Bearer {{techshopAdminToken}}
+Content-Type: application/json
+
+{ "id": "ts-cpu-95-am5", "name": "CPU AM5 95 W", "type": "Cpu", "priceEur": 249, "specs": { "socket": "AM5", "tdpW": 95 } }
+
+### 29c. techshop's Admin tries to delete the CPU of the saved build "Biuro PC" → 409 Conflict (names the build)
+DELETE {{baseUrl}}/api/components/ts-cpu-65-am5
+Authorization: Bearer {{techshopAdminToken}}
+
+### 30. techshop's Admin deletes the new CPU → 204
+DELETE {{baseUrl}}/api/components/ts-cpu-95-am5
+Authorization: Bearer {{techshopAdminToken}}

@@ -17,7 +17,7 @@ public class GpuLengthRuleTests
         var gpu360 = new GpuSpec(LengthMm: 360, BoardPowerW: 200);
         var build = TestBuild.ValidBaseline().WithGpu(gpu360).WithCooler(CoolAir155).WithCase(CaseMid360).Build();
 
-        Assert.Empty(_rule.Evaluate(build));
+        Assert.Empty(_rule.Evaluate(SpecContext(build)));
     }
 
     [Fact]
@@ -26,7 +26,7 @@ public class GpuLengthRuleTests
         var gpu361 = new GpuSpec(LengthMm: 361, BoardPowerW: 200);
         var build = TestBuild.ValidBaseline().WithGpu(gpu361).WithCooler(CoolAir155).WithCase(CaseMid360).Build();
 
-        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(build));
+        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(SpecContext(build)));
         Assert.Equal(RuleCodes.GpuLength, issue.RuleCode);
         Assert.Equal(361, issue.Actual);
         Assert.Equal(360, issue.Limit);
@@ -39,7 +39,7 @@ public class GpuLengthRuleTests
         // 309 > 360 - 52 = 308
         var build = TestBuild.ValidBaseline().WithGpu(Gpu220_309).WithCooler(CoolAio240).WithCase(CaseMid360).Build();
 
-        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(build));
+        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(SpecContext(build)));
         Assert.Equal(Severity.Error, issue.Severity);
         Assert.Equal(308, issue.Limit);
     }
@@ -49,6 +49,6 @@ public class GpuLengthRuleTests
     {
         var build = TestBuild.ValidBaseline().WithGpu(null).Build();
 
-        Assert.Empty(_rule.Evaluate(build));
+        Assert.Empty(_rule.Evaluate(SpecContext(build)));
     }
 }

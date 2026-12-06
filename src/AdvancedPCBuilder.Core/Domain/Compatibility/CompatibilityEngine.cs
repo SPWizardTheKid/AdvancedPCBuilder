@@ -17,17 +17,20 @@ public sealed class CompatibilityEngine
         _power = power;
     }
 
-    public CompatibilityReport Check(BuildSpecification build)
+    /// <param name="build">The resolved build.</param>
+    /// <param name="policy">The current tenant's PSU policy (per-tenant setting).</param>
+    public CompatibilityReport Check(BuildSpecification build, PowerPolicy policy)
     {
+        var context = new CompatibilityContext(build, policy);
         var issues = new List<CompatibilityIssue>();
         foreach (ICompatibilityRule rule in _rules)
         {
-            issues.AddRange(rule.Evaluate(build));
+            issues.AddRange(rule.Evaluate(context));
         }
 
         return new CompatibilityReport(
             DetermineStatus(issues),
-            _power.RequiredPsuWatts(build),
+            _power.RequiredPsuWatts(build, policy),
             issues);
     }
 

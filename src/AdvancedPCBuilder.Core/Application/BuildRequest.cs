@@ -15,7 +15,17 @@ public sealed record BuildRequest(
     string? CaseId,
     string? PsuId,
     IReadOnlyList<ComponentQuantity?>? Storage,
-    int CaseFans = 0);
+    int CaseFans = 0)
+{
+    /// <summary>Every component ID this request mentions, without empty values and duplicates.</summary>
+    public IReadOnlyList<string> ReferencedIds() =>
+        new[] { CpuId, MotherboardId, Ram?.Id, GpuId, CpuCoolerId, CaseId, PsuId }
+            .Concat((Storage ?? []).Select(item => item?.Id))
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Select(id => id!)
+            .Distinct()
+            .ToList();
+}
 
 /// <summary>A component ID with a quantity (used for RAM modules and storage drives).</summary>
 public sealed record ComponentQuantity(string? Id, int Quantity);

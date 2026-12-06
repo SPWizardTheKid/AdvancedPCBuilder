@@ -36,11 +36,21 @@ public class CompatibilityApiTests : IClassFixture<ApiFactory>, IAsyncLifetime
         HttpResponseMessage response = await _techshop.PostAsJsonAsync(CheckUrl, TestRequests.S1);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var report = await response.Content.ReadFromJsonAsync<CompatibilityReportResponse>(ApiFactory.Json);
+        var report = await response.Content.ReadFromJsonAsync<CheckResponse>(ApiFactory.Json);
         Assert.NotNull(report);
         Assert.Equal(CompatibilityStatus.Approved, report.Status);
         Assert.Equal(414, report.RequiredPsuWatts);
         Assert.Empty(report.Issues);
+    }
+
+    [Fact]
+    public async Task S1_TotalPrice_IsTheSumOfTechShopPrices()
+    {
+        HttpResponseMessage response = await _techshop.PostAsJsonAsync(CheckUrl, TestRequests.S1);
+
+        var result = await response.Content.ReadFromJsonAsync<CheckResponse>(ApiFactory.Json);
+        // CPU 199 + board 139 + RAM 2 × 59 + GPU 329 + cooler 39 + case 89 + PSU 79 + SSD 79
+        Assert.Equal(1071, result!.TotalPriceEur);
     }
 
     [Fact]
@@ -50,7 +60,7 @@ public class CompatibilityApiTests : IClassFixture<ApiFactory>, IAsyncLifetime
 
         // A rejected build is a business result, not an HTTP error.
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var report = await response.Content.ReadFromJsonAsync<CompatibilityReportResponse>(ApiFactory.Json);
+        var report = await response.Content.ReadFromJsonAsync<CheckResponse>(ApiFactory.Json);
         Assert.NotNull(report);
         Assert.Equal(CompatibilityStatus.Rejected, report.Status);
         Assert.Equal(600, report.RequiredPsuWatts);

@@ -9,6 +9,7 @@ one report:
 {
   "status": "Rejected",
   "requiredPsuWatts": 600,
+  "totalPriceEur": 1761,
   "issues": [
     { "rule": "R2-COOLER-HEIGHT", "severity": "Error",
       "message": "CPU cooler height 170 mm exceeds the case limit of 165 mm (over by 5 mm).",
@@ -83,9 +84,10 @@ before login existed has no `Users` table: delete it once (see "Reset the databa
 dotnet test
 ```
 
-Expected: **123 tests, all passing** — 78 in `AdvancedPCBuilder.Core.Tests` (rules, engine, power
-calculator, scenarios S1–S7, request validation, login) and 45 in `AdvancedPCBuilder.Api.Tests`
-(HTTP integration, login and tokens, tenant isolation, password hashing, demo page is served).
+Expected: **176 tests, all passing** — 111 in `AdvancedPCBuilder.Core.Tests` (rules, engine, power
+calculator with the tenant policy, scenarios S1–S7, request validation, login, settings and catalog
+validation, total price) and 65 in `AdvancedPCBuilder.Api.Tests` (HTTP integration, login and tokens, tenant
+isolation, per-tenant settings, Admin-only catalog management, password hashing, demo page is served).
 The tests use their own test signing key, so no user-secret is needed to run them. The API tests use their own temporary SQLite file per
 test class, so they never touch the demo database.
 
@@ -104,11 +106,13 @@ Everything is in `src/AdvancedPCBuilder.Api/appsettings.json`:
 | `PowerEstimates:M2SsdW` / `SataSsdW` / `HddW` | 8 / 5 / 10 | Per storage drive, W |
 | `PowerEstimates:FanW` | 3 | Per fan (cooler fans + case fans), W |
 | `PowerEstimates:AioPumpW` | 5 | AIO pump, W |
-| `PowerEstimates:SafetyMarginPercent` | 20 | `required = ⌈P × (100 + margin) / 100⌉` |
-| `PowerEstimates:WarningHeadroomPercent` | 10 | R5 warns when less than this % of the PSU is left |
 
 The app refuses to start if the connection string or the `PowerEstimates` section is missing
-(otherwise every estimate would silently be 0 W). The power estimates are global, not per tenant.
+(otherwise every estimate would silently be 0 W). The power estimates are global, the same for every tenant.
+
+The PSU **safety margin** (`required = ⌈P × (100 + margin) / 100⌉`, seeded 20 %) and the R5
+**warning headroom** (warn when less than this % of the PSU is left, seeded 10 %) are **per-tenant
+settings** stored in the database; a tenant's Admin changes them with `PUT /api/tenant/settings`.
 
 **Reset the database:** stop the app, delete `src/AdvancedPCBuilder.Api/advancedpcbuilder.db`
 (and `-shm`/`-wal` files if present), start again. It is re-created and re-seeded.
@@ -124,9 +128,14 @@ Missing, invalid, changed or expired token → **401**. Wrong user name or passw
 |---|---|---|
 | POST | `/api/auth/login` | 200 token (no token needed); 401 wrong user/password; 400 missing field |
 | GET | `/api/auth/me` | 200 `{ userName, tenantId, role }` from the token |
-| POST | `/api/compatibility/check` | 200 report (also for `Rejected` builds — that is a business result); 400 invalid input |
-| GET | `/api/components?type=Cpu` | 200 the tenant's components (`type` optional: Cpu, Motherboard, Ram, Gpu, Cooler, Case, Psu, Storage) |
+| POST | `/api/compatibility/check` | 200 report + `totalPriceEur` with the tenant's prices (also for `Rejected` builds — that is a business result); 400 invalid input |
+| GET | `/api/components?type=Cpu` | 200 the tenant's components with `priceEur` (`type` optional: Cpu, Motherboard, Ram, Gpu, Cooler, Case, Psu, Storage) |
 | GET | `/api/components/{id}` | 200 / 404 |
+| POST | `/api/components` | **Admin**: body `{ "id", "name", "type", "priceEur", "specs" }` → 201; 400 invalid; 409 ID already exists; Builder → 403 |
+| PUT | `/api/components/{id}` | **Admin**: body `{ "name", "type", "priceEur", "specs" }` → 200 / 404 / 400; Builder → 403 |
+| DELETE | `/api/components/{id}` | **Admin**: 204 / 404; 409 while a saved build uses it (the message names the builds); Builder → 403 |
+| GET | `/api/tenant/settings` | 200 `{ safetyMarginPercent, warningHeadroomPercent }` of the caller's tenant |
+| PUT | `/api/tenant/settings` | **Admin**: same body → 200; 400 out of range (margin 0–100, headroom 0–50); Builder → 403 |
 | GET | `/api/builds` | 200 the tenant's saved builds |
 | GET | `/api/builds/{id}` | 200 / 404 |
 | POST | `/api/builds` | body `{ "name", "request" }` → 201 build with its report; 400 invalid |
@@ -134,7 +143,8 @@ Missing, invalid, changed or expired token → **401**. Wrong user name or passw
 | DELETE | `/api/builds/{id}` | 204 / 404 |
 | GET | `/health` | 200 (no login needed) |
 
-Another tenant's ID always gives the same 404 as an ID that does not exist.
+Another tenant's ID always gives the same 404 as an ID that does not exist. The `specs` JSON of a
+component has the same shape in GET responses and in POST/PUT bodies (a cooler includes `"kind": "Air"` or `"Aio"`).
 
 Request body for a check (required: `cpuId`, `motherboardId`, `ram`, `caseId`, `psuId`;
 optional: `gpuId`, `cpuCoolerId`, `storage`, `caseFans` 0–10):
@@ -155,6 +165,9 @@ Ready-made requests for every demo step: [`src/AdvancedPCBuilder.Api/demo.http`]
 |---|---|---|---|
 | `techshop` | TechShop UAB | 29, IDs start with `ts-` | `11111111-1111-1111-1111-111111111111` "Biuro PC" (scenario S1, Approved) |
 | `pcmeistrai` | PC Meistrai MB | 10, IDs start with `pm-` | `22222222-2222-2222-2222-222222222222` "Dirbtuvių PC" (S1 with ATX board, Approved) |
+
+Both tenants start with the spec PSU policy (margin 20 %, headroom 10 %). Every component has a
+per-tenant price in whole euros (e.g. the same 65 W AM5 CPU costs 199 € at techshop and 209 € at pcmeistrai).
 
 techshop catalog (the IDs encode the important numbers):
 
@@ -232,6 +245,5 @@ See `docs/DECISIONS.md` for the reasons.
 - PostgreSQL (instead of SQLite) and EF Core migrations (instead of `EnsureCreated`)
 - Docker / docker compose launch
 - Redis cache and performance evidence (load tests)
-- Per-tenant configuration (custom margins, settings)
 - React + TypeScript frontend
 - AI build generator

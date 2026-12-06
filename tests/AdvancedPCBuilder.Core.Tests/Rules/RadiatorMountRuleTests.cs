@@ -14,7 +14,7 @@ public class RadiatorMountRuleTests
     {
         var build = TestBuild.ValidBaseline().WithCooler(CoolAio240).WithCase(CaseMid360).Build();
 
-        Assert.Empty(_rule.Evaluate(build));
+        Assert.Empty(_rule.Evaluate(SpecContext(build)));
     }
 
     [Fact]
@@ -22,7 +22,7 @@ public class RadiatorMountRuleTests
     {
         var build = TestBuild.ValidBaseline().WithCooler(CoolAio240).WithCase(CaseItx).Build();
 
-        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(build));
+        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(SpecContext(build)));
         Assert.Equal(RuleCodes.RadiatorMount, issue.RuleCode);
         Assert.Equal(Severity.Error, issue.Severity);
         Assert.Equal(240, issue.Actual);
@@ -33,6 +33,6 @@ public class RadiatorMountRuleTests
     {
         var build = TestBuild.ValidBaseline().WithCooler(CoolAir155).WithCase(CaseItx).Build();
 
-        Assert.Empty(_rule.Evaluate(build));
+        Assert.Empty(_rule.Evaluate(SpecContext(build)));
     }
 }

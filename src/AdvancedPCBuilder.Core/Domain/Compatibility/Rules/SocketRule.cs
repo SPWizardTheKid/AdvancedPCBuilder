@@ -10,8 +10,10 @@ public sealed class SocketRule : ICompatibilityRule
 {
     public string Code => RuleCodes.Socket;
 
-    public IEnumerable<CompatibilityIssue> Evaluate(BuildSpecification build)
+    public IEnumerable<CompatibilityIssue> Evaluate(CompatibilityContext context)
     {
+        BuildSpecification build = context.Build;
+
         string cpuSocket = build.Cpu.Socket;
         string boardSocket = build.Motherboard.Socket;
 

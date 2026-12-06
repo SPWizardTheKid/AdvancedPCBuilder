@@ -1,6 +1,7 @@
 using AdvancedPCBuilder.Core.Domain.Build;
 using AdvancedPCBuilder.Core.Domain.Compatibility;
 using AdvancedPCBuilder.Core.Tests.Fixtures;
+using static AdvancedPCBuilder.Core.Tests.Fixtures.TestComponents;
 
 namespace AdvancedPCBuilder.Core.Tests.Engine;
 
@@ -13,7 +14,7 @@ public class CompatibilityEngineTests
     private static CompatibilityReport Run(params ICompatibilityRule[] rules)
     {
         var engine = new CompatibilityEngine(rules, TestEngine.Power());
-        return engine.Check(TestBuild.ValidBaseline().Build());
+        return engine.Check(TestBuild.ValidBaseline().Build(), SpecPolicy);
     }
 
     [Fact]
@@ -69,6 +70,6 @@ public class CompatibilityEngineTests
 
         public string Code => "TEST";
 
-        public IEnumerable<CompatibilityIssue> Evaluate(BuildSpecification build) => _issues;
+        public IEnumerable<CompatibilityIssue> Evaluate(CompatibilityContext context) => _issues;
     }
 }

@@ -45,12 +45,13 @@ public sealed class PowerCalculator
 
     /// <summary>
     /// required = ceil(P * (100 + margin) / 100), written as (P * (100 + margin) + 99) / 100
-    /// so it stays in integers. With margin 20: P = 345 -> 414, P = 626 -> 752.
+    /// so it stays in integers. The margin is the tenant's <see cref="PowerPolicy.SafetyMarginPercent"/>.
+    /// With margin 20: P = 345 -> 414, P = 626 -> 752. With margin 25: P = 345 -> 432.
     /// </summary>
-    public int RequiredPsuWatts(BuildSpecification build)
+    public int RequiredPsuWatts(BuildSpecification build, PowerPolicy policy)
     {
         int total = TotalWatts(build);
-        return (total * (100 + _estimates.SafetyMarginPercent) + 99) / 100;
+        return (total * (100 + policy.SafetyMarginPercent) + 99) / 100;
     }
 
     private int StorageWatts(StorageInterface storageInterface) => storageInterface switch

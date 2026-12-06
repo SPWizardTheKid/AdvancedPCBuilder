@@ -12,8 +12,10 @@ public sealed class RadiatorMountRule : ICompatibilityRule
 {
     public string Code => RuleCodes.RadiatorMount;
 
-    public IEnumerable<CompatibilityIssue> Evaluate(BuildSpecification build)
+    public IEnumerable<CompatibilityIssue> Evaluate(CompatibilityContext context)
     {
+        BuildSpecification build = context.Build;
+
         if (build.Cooler is not AioCoolerSpec aio)
         {
             yield break;

@@ -15,10 +15,10 @@ public static class CompatibilityEndpoints
     }
 
     /// <summary>
-    /// 200 with the report for every valid request, including Rejected builds (a business result).
+    /// 200 with the report and total price for every valid request, including Rejected builds (a business result).
     /// 400 only for invalid input (missing component, unknown ID, wrong type, bad quantity).
     /// </summary>
-    private static async Task<Results<Ok<CompatibilityReportResponse>, ValidationProblem>> CheckAsync(
+    private static async Task<Results<Ok<CheckResponse>, ValidationProblem>> CheckAsync(
         BuildRequest? request, CompatibilityCheckService service, CancellationToken cancellationToken)
     {
         if (request is null)
@@ -26,12 +26,12 @@ public static class CompatibilityEndpoints
             return ApiProblems.Validation(new Dictionary<string, string[]> { ["body"] = ["Request body is required."] });
         }
 
-        ValidationResult<CompatibilityReport> result = await service.CheckAsync(request, cancellationToken);
+        ValidationResult<CheckResult> result = await service.CheckAsync(request, cancellationToken);
         if (!result.IsValid)
         {
             return ApiProblems.Validation(result.Errors);
         }
 
-        return TypedResults.Ok(CompatibilityReportResponse.From(result.Value!));
+        return TypedResults.Ok(CheckResponse.From(result.Value!));
     }
 }

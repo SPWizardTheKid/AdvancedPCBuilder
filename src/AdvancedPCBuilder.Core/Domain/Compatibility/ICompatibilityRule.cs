@@ -1,5 +1,3 @@
-using AdvancedPCBuilder.Core.Domain.Build;
-
 namespace AdvancedPCBuilder.Core.Domain.Compatibility;
 
 /// <summary>
@@ -11,6 +9,9 @@ public interface ICompatibilityRule
     /// <summary>Rule code from <see cref="RuleCodes"/>, e.g. "R5-PSU-POWER".</summary>
     string Code { get; }
 
-    /// <summary>Returns the issues found in the build; empty when the rule passes or does not apply.</summary>
-    IEnumerable<CompatibilityIssue> Evaluate(BuildSpecification build);
+    /// <summary>
+    /// Returns the issues found in <c>context.Build</c>; empty when the rule passes or does not apply.
+    /// Most rules use only the build; R5 also uses the tenant's <c>context.Policy</c>.
+    /// </summary>
+    IEnumerable<CompatibilityIssue> Evaluate(CompatibilityContext context);
 }

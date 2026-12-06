@@ -34,6 +34,8 @@ public static class CoreServices
         services.AddScoped<CompatibilityCheckService>();
         services.AddScoped<BuildService>();
         services.AddScoped<AuthService>();
+        services.AddScoped<TenantSettingsService>();
+        services.AddScoped<ComponentCatalogService>();
 
         return services;
     }

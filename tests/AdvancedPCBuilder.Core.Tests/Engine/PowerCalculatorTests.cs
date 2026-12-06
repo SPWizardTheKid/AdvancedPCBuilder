@@ -15,16 +15,24 @@ public class PowerCalculatorTests
         var build = TestBuild.ValidBaseline().Build();
 
         Assert.Equal(345, _power.TotalWatts(build));
-        Assert.Equal(414, _power.RequiredPsuWatts(build));
+        Assert.Equal(414, _power.RequiredPsuWatts(build, SpecPolicy));
     }
 
     [Fact]
-    public void SafetyMarginFromSettings_IsRespected()
+    public void SafetyMarginFromTenantPolicy_IsRespected()
     {
         // ceil(345 * 1.25) = ceil(431.25) = 432
-        var power25 = new PowerCalculator(SpecPowerEstimates with { SafetyMarginPercent = 25 });
+        var policy25 = SpecPolicy with { SafetyMarginPercent = 25 };
 
-        Assert.Equal(432, power25.RequiredPsuWatts(TestBuild.ValidBaseline().Build()));
+        Assert.Equal(432, _power.RequiredPsuWatts(TestBuild.ValidBaseline().Build(), policy25));
+    }
+
+    [Fact]
+    public void ZeroMargin_RequiredEqualsTotal()
+    {
+        var policy0 = SpecPolicy with { SafetyMarginPercent = 0 };
+
+        Assert.Equal(345, _power.RequiredPsuWatts(TestBuild.ValidBaseline().Build(), policy0));
     }
 
     [Fact]

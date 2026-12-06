@@ -14,7 +14,7 @@ public class SocketRuleTests
     {
         var build = TestBuild.ValidBaseline().WithCpu(Cpu65Am5).WithMotherboard(MbAtxAm5).Build();
 
-        Assert.Empty(_rule.Evaluate(build));
+        Assert.Empty(_rule.Evaluate(SpecContext(build)));
     }
 
     [Fact]
@@ -22,7 +22,7 @@ public class SocketRuleTests
     {
         var build = TestBuild.ValidBaseline().WithCpu(Cpu65Lga1700).WithMotherboard(MbAtxAm5).Build();
 
-        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(build));
+        CompatibilityIssue issue = Assert.Single(_rule.Evaluate(SpecContext(build)));
         Assert.Equal(RuleCodes.Socket, issue.RuleCode);
         Assert.Equal(Severity.Error, issue.Severity);
     }

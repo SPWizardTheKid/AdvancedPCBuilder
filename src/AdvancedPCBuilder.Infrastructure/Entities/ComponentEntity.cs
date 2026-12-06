@@ -13,4 +13,7 @@ public sealed class ComponentEntity : ITenantOwned
     public ComponentType Type { get; set; }
     public string Name { get; set; } = "";
     public string SpecJson { get; set; } = "";
+
+    /// <summary>This tenant's price in whole euros (integer money, like mm and W).</summary>
+    public int PriceEur { get; set; }
 }
