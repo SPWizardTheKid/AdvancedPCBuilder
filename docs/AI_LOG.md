@@ -523,3 +523,7 @@ Template:
   settings). `perf/run-perf.ps1` in Windows PowerShell 5.1 (Ryzen 5 5600X, 12 logical CPUs), per-component cache:
   cache off p95 156.8 ms, 4 604 checks/s; cache on p95 68.2 ms, 13 195 checks/s; 0 % errors in both → both PASS.
   After the script the API runs with the cache on again.
+- Results commit (after the code commit `bf161dd`, student decision 6): `perf/run-perf.ps1` → `docs/perf/RESULTS.md`
+  names commit `bf161dd` with no uncommitted changes. Cache off: p95 183.3 ms, 4 321 checks/s; cache on: p95 77.8 ms,
+  11 713 checks/s; 0 % errors in both → both PASS. All four runs of the phase passed; cache-off p95 varied
+  156.8–183.3 ms (machine load), cache-on 66.7–77.8 ms.
