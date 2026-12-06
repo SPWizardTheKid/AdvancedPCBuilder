@@ -108,6 +108,21 @@ Prerequisite (student): Docker Desktop (WSL2 backend) installed before Phase 3.
 - [ ] Tests with a fake client: valid; malformed JSON → retry; unknown/other-tenant ID → retry; Rejected → retry; over budget → retry; 3 bad → Failed
 - [ ] `tools/AdvancedPCBuilder.AiEval` + `docs/ai/EVALUATION.md` (criterion confirmed with the student in the phase review)
 
+### Phase 7b — Frontend visual polish (optional; the student decides after Phase 7)
+Done after Phase 7 so the AI panel is styled together with the rest, not twice. Not a grading criterion.
+- [ ] Look only: `frontend/src/styles.css` (theme colours in the `:root` variables, fonts, cards, shadows, header);
+      no TypeScript change needed
+- [ ] Layout changes, if wanted (e.g. component cards instead of dropdowns): only the markup of the page components
+      (`CheckPage.tsx`, `SavedBuildsPage.tsx`, `SettingsPage.tsx`, `LoginPage.tsx`, `ReportView.tsx`, `App.tsx`);
+      `api.ts`, `buildForm.ts`, `session.ts` stay unchanged; still no compatibility logic in the frontend
+- Constraints: plain CSS, no UI component kits (CLAUDE.md); any new npm package (e.g. Tailwind) only after asking
+  the student; fonts as files inside `frontend/`, not from an external CDN (the page must work offline)
+- Verify: `npm run build` green, `docker compose up --build -d`, then the click-through: demo-user login (+ wrong
+  password → 401); S7 → Rejected 600 W 1761 € (R2 + R5), S7 fixed → Approved; CPU "— select —" → 400 `cpuId`;
+  save / open / delete a build; Builder Settings Save → 403, Admin → saved; techshop margin 25 → S1 432 W,
+  pcmeistrai "Dirbtuvių PC" 414 W (reset to 20); pcmeistrai Open by ID `1111…` → 404; `--scale api=2` → instance
+  IDs alternate after ~10 s; F5 keeps the login, Log out → login page
+
 ### Phase 8 — README, docs, final verification
 - [ ] README rewrite (prerequisites, `.env`, ONE command, URLs, demo users, tests, env config table, demo script, perf/AI/extensibility evidence, link to the architecture document)
 - [ ] DECISIONS complete; fresh-clone check (`docker compose up --build -d`, `dotnet test`, k6 run)
