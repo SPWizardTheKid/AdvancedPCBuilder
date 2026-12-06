@@ -1,5 +1,8 @@
 # Stage 2 Implementation Plan — AdvancedPCBuilder prototype
 
+> **Historical.** Stage 2 is finished and graded. Current work follows `docs/STAGE3_PLAN.md`;
+> references below to `CLAUDE.md` rules describe the Stage 2 version of that file.
+
 > For the Claude Code agent. Read `CLAUDE.md` first (scope guardrails, conventions, workflow).
 > Spec for every rule, formula and scenario: `docs/PSP_Kursinis_1etapas_v2.md` §3.
 > Work phase by phase. After each phase: build + test green → tick boxes → AI_LOG entry →

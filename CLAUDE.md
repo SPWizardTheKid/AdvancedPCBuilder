@@ -1,110 +1,115 @@
-# CLAUDE.md — AdvancedPCBuilder (university course project, Stage 2 prototype)
+# CLAUDE.md — AdvancedPCBuilder (university course project, Stage 3: final SaaS)
 
 This file is loaded automatically in every session. Read it fully before doing anything.
 
 ## What this project is
 
-A multitenant SaaS backend that checks whether selected PC components are physically and
-electrically compatible. The **core module** is the compatibility rule engine (rules R1–R8).
-This is a graded university course project ("Programų sistemų projektavimas"), Stage 2 of 3.
+A multitenant SaaS system that checks whether selected PC components are physically and
+electrically compatible. The **core module** is the compatibility rule engine (rules R1–R8 + R2b).
+Graded university course project ("Programų sistemų projektavimas"), **Stage 3 of 3** (final system).
 The student must be able to **explain and modify any line of code live** during the defence,
 so simplicity and readability beat cleverness everywhere.
 
-- Design spec (source of truth for rules, formulas, scenarios): `docs/PSP_Kursinis_1etapas_v2.md`
-  (Lithuanian; section 3 is the core module).
-- Implementation plan with phases and acceptance criteria: `docs/STAGE2_PLAN.md`.
-- Stage 2 deadline: **2026-11-16** (live defence). Time is short: do exactly what the plan says.
+- Stage 3 requirements (grading criteria): `docs/III-uzduoties-reikalavimai.pdf` (Lithuanian).
+- Implementation plan with phases and checkboxes: `docs/STAGE3_PLAN.md` (source of truth for what to build now).
+- Design spec (rules, formulas, scenarios, quality attribute): `docs/PSP_Kursinis_1etapas_v2.md` (Lithuanian; §3 core module, §4 quality attribute).
+- State after Stage 2: `docs/PROJECT_CONTEXT.md`. `docs/STAGE2_PLAN.md` is historical.
+- Architecture document template (filled in after implementation): `docs/III-uzduoties-architekturos-dokumento-sablonas.md`.
+- Stage 3 deadline: **2026-12-14** (live defence). The Stage 2 tests must still run and pass at the defence.
 
 ## Tech stack (fixed — do not change without asking)
 
-- .NET 10 (`net10.0`), C#, ASP.NET Core Minimal APIs
-- EF Core 10 + **SQLite** (file DB, no install needed). PostgreSQL is Stage 3.
-- xUnit for tests, `Microsoft.AspNetCore.Mvc.Testing` for API integration tests
-- `Scalar.AspNetCore` for an interactive API page (on top of built-in `Microsoft.AspNetCore.OpenApi`)
-- Optional (Phase 6): one static `wwwroot/index.html` page with vanilla JS. No React, no npm.
+- .NET 10 (`net10.0`, SDK pinned by `global.json`), C#, ASP.NET Core Minimal APIs
+- EF Core 10: **PostgreSQL** in Docker (with EF Core migrations); **SQLite** for tests and the optional local
+  `dotnet run` (`EnsureCreated()`). Provider chosen by configuration (`Database:Provider`).
+- Authentication: own JWT (users table, PBKDF2 password hashes via built-in `Rfc2898DeriveBytes.Pbkdf2`),
+  roles `Admin` and `Builder`; tenant comes from the token's `tenant_id` claim.
+- Redis cache through `IDistributedCache` (decorator around the catalog port), switchable by `Cache:Enabled`.
+- Docker + docker compose: one README command starts everything; all config from environment variables.
+- Frontend: React + TypeScript (Vite) in `frontend/`, minimal, no UI library; served by nginx, which proxies `/api`.
+- AI build generator: Gemini API over plain `HttpClient` (API key from env var).
+- Load test: k6 (run through its Docker image). xUnit for tests, `Microsoft.AspNetCore.Mvc.Testing` for API tests.
+- `Scalar.AspNetCore` + `Microsoft.AspNetCore.OpenApi` for the interactive API page.
 
-Allowed NuGet packages: the ones above plus `Microsoft.EntityFrameworkCore.Sqlite`,
-`Microsoft.EntityFrameworkCore.Design` (only if needed), `Microsoft.Data.Sqlite`.
-**Ask before adding any other package.** Specifically do NOT use: MediatR, AutoMapper,
-FluentValidation, FluentAssertions, generic repository libraries, CQRS frameworks.
+Allowed NuGet packages: the ones already in the projects plus `Npgsql.EntityFrameworkCore.PostgreSQL`,
+`Microsoft.EntityFrameworkCore.Design`, `Microsoft.AspNetCore.Authentication.JwtBearer`,
+`Microsoft.Extensions.Caching.StackExchangeRedis`, `Microsoft.Data.Sqlite`.
+Allowed npm packages: `react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `typescript`, `@types/react`, `@types/react-dom`.
+**Ask before adding any other package.** Do NOT use: MediatR, AutoMapper, FluentValidation, FluentAssertions,
+generic repository libraries, CQRS frameworks, ASP.NET Identity UI, UI component kits, state-management libraries.
 
-## STAGE 2 SCOPE — what to build
+## STAGE 3 SCOPE — what to build (details and order in `docs/STAGE3_PLAN.md`)
 
-1. Core rule engine with rules R1, R2, R2b, R3, R4, R5, R6, R7, R8 exactly as specified in
-   `docs/PSP_Kursinis_1etapas_v2.md` §3.4 (formulas, severities, integer arithmetic, `≤` at limits).
-2. Validation of the request (missing required components, unknown IDs, wrong component type).
-3. Persistence with SQLite: tenants, per-tenant component catalogs, per-tenant saved builds.
-4. Basic multitenancy: 2 pre-seeded tenants, tenant resolved from the `X-Tenant-Id` header,
-   isolation enforced by EF Core global query filters + a SaveChanges guard (not by the UI).
-5. HTTP API: compatibility check, component listing, saved builds CRUD (needed to prove
-   "cannot read or modify another tenant's data").
-6. Automated tests: scenarios S1–S7 + paired boundary tests + per-rule tests + tenant isolation tests.
-7. README (English) with tools/versions, config, ONE run command, test command, sample data,
-   demo steps. Project must start with `dotnet run --project src/AdvancedPCBuilder.Api`.
+1. Login (JWT) and roles; tenant from the token; isolation still enforced in the data layer.
+2. Per-tenant settings (PSU safety margin / warning headroom) that change the engine's result for that tenant only.
+3. Admin catalog management with per-tenant prices; cache invalidation on catalog/settings changes.
+4. PostgreSQL + migrations, Docker images, docker compose, configuration from environment variables, stateless API.
+5. Redis cache + reproducible k6 performance test (500 concurrent checks, p95 < 200 ms, 0 % errors, with and without cache).
+6. React + TypeScript frontend.
+7. Bonus: extensibility (new rule R9 without changing the engine or existing rules); AI build generator (Gemini) with
+   evaluation and handling of invalid answers. Cloud deployment only if the student decides so later.
+8. README, DECISIONS, AI_LOG; the architecture document is written after implementation.
 
-## OUT OF SCOPE — Stage 3. Do NOT implement, scaffold, stub or "prepare" these
+## OUT OF SCOPE — do NOT implement, scaffold, stub or "prepare"
 
-- Docker, Dockerfile, docker-compose, any containerization
-- PostgreSQL, Redis, any caching layer, `IMemoryCache` optimisations
-- Load/performance testing (k6, NBomber), benchmarks, performance evidence
-- Authentication, login, JWT, API keys, users, roles, permissions
-- Per-tenant configuration (custom margins, markups, settings per tenant)
-- AI build generator / any LLM integration / API keys for AI services
-- React/TypeScript frontend, npm, any JS build tooling
-- Self-service tenant registration, cart, prices, markups, payments
-- Rules marked out of scope in spec §3.4: PCIe bandwidth/lane counting, x16→x8 sharing,
-  transient spike modelling, GPU power connectors, RAM speed/QVL, rear/top radiator mounting
-- EF Core migrations (Stage 2 uses `EnsureCreated()`; migrations come with PostgreSQL)
-- Cloud deployment, CI pipelines, mobile app
+- Self-service tenant registration, cart, markups, payments, delivery tracking
+- Password reset, e-mail, OAuth/external identity providers, refresh tokens, user management UI
+- Rules still marked out of scope in spec §3.4 other than R9 (PCIe lanes/bandwidth, transient spikes, RAM speed/QVL,
+  rear/top radiators)
+- CI pipelines, mobile app, Kubernetes; cloud deployment until the student asks for it
 
-If something seems to require an out-of-scope item, STOP and ask the student. Do not leave
-TODO stubs, empty interfaces or placeholder classes "for Stage 3".
+If something seems to require an out-of-scope item, STOP and ask the student. No TODO stubs or placeholder classes.
 
 ## Architecture rules
 
 ```
 src/AdvancedPCBuilder.Core            (no package references, no EF, no ASP.NET)
-  Domain/       component specs, BuildSpecification, rules, engine, report, PowerCalculator
-  Application/  ports (IComponentCatalog, IBuildRepository, ITenantContext), BuildRequest,
-                BuildResolver (validation + mapping), CompatibilityCheckService, BuildService
-src/AdvancedPCBuilder.Infrastructure  EF Core DbContext, entities, tenant filters, seed data,
-                                      implementations of Core ports
-src/AdvancedPCBuilder.Api             Minimal API endpoints, tenant middleware, DI wiring, wwwroot
-tests/AdvancedPCBuilder.Core.Tests    pure unit tests of rules and engine (no DB, no HTTP)
-tests/AdvancedPCBuilder.Api.Tests     integration tests (WebApplicationFactory + in-memory SQLite)
+  Domain/       component specs, BuildSpecification, rules, engine, report, PowerCalculator, policies
+  Application/  ports (catalog, builds, tenant context, tenant settings, users, AI client), use-case services
+src/AdvancedPCBuilder.Infrastructure  EF Core DbContext, entities, tenant filters, migrations, seed data,
+                                      Redis cache decorators, Gemini client, implementations of Core ports
+src/AdvancedPCBuilder.Api             Minimal API endpoints, authentication/authorization, DI wiring, Dockerfile
+frontend/                             React + TypeScript (Vite), Dockerfile, nginx.conf
+tests/AdvancedPCBuilder.Core.Tests    pure unit tests (no DB, no HTTP)
+tests/AdvancedPCBuilder.Api.Tests     integration tests (WebApplicationFactory + temp SQLite file per test class)
+perf/                                 k6 scripts; results in docs/perf/
 ```
 
 - Dependencies point inward: Api → Infrastructure → Core; Api → Core. Core depends on nothing.
-- Each rule is its own class implementing `ICompatibilityRule` (Strategy pattern). The engine
-  runs **all** rules and aggregates issues; it never stops at the first error.
+- Each rule is its own class implementing `ICompatibilityRule` (Strategy). The engine runs **all** rules.
 - Endpoints are thin: parse → call an Application service → map result to HTTP.
-- A rejected build is a business result: HTTP 200 with `status: "Rejected"`.
-  Invalid input → 400 ProblemDetails. Missing/unknown tenant → 401. Other tenant's data → 404.
-- Never reveal whether an ID exists in another tenant: "not found" looks identical either way.
+- A rejected build is a business result: HTTP 200 with `status: "Rejected"`. Invalid input → 400 ProblemDetails.
+  No/invalid token → 401. Authenticated but wrong role → 403. Other tenant's data → 404 (identical to "not found").
+- Tenant isolation lives in the data layer (query filters + SaveChanges guard + concurrency token), never only in the UI.
+- The API keeps no state between requests in process memory (no sessions, no in-process caches of tenant data).
+- Secrets (JWT key, DB password, Gemini key) never in committed files; `.env.example` documents them.
 
 ## Coding conventions
 
-- Identifiers, code comments and commit messages in **English**. User-facing rule messages
-  (`CompatibilityIssue.Message`) in **English**, matching the spec examples.
-- `README.md` in **English**.
-- Prefer `record` / `sealed record` for immutable specs and results; `sealed class` for services.
-- Nullable reference types on, warnings as errors in Core.
-- Integer math only for mm and W. No `double` in rule calculations.
-- Every rule class gets a short XML doc comment stating its formula and spec code (e.g. `R5-PSU-POWER`).
-- Tests assert **rule codes, severities, statuses and numbers** (actual/limit/difference,
-  requiredPsuWatts), not full message strings (at most one test checks a message).
+- Identifiers, code comments, commit messages, rule messages, README: **English**.
+  (The architecture document follows the Lithuanian template.)
+- `record` / `sealed record` for immutable specs and results; `sealed class` for services.
+- Nullable reference types on; warnings as errors in Core. Integer math only for mm, W and EUR.
+- Every rule class has a short XML doc comment with its formula and code (e.g. `R5-PSU-POWER`).
+- Tests assert rule codes, severities, statuses and numbers, not message strings.
 - No duplicated logic: power calculation lives only in `PowerCalculator`.
+- TypeScript: `strict` on, plain `fetch`, no compatibility logic in the frontend.
 
 ## Workflow rules for the agent
 
-- Work **one phase at a time** from `docs/STAGE2_PLAN.md`. At the end of each phase:
-  run `dotnet build` and `dotnet test`, both must be green, tick the phase checkboxes in the plan,
-  append an entry to `docs/AI_LOG.md`, commit with message `Phase N: <summary>`, then STOP and
-  give the student a short explanation of what was built and which design decisions were made
-  (so they can explain it at the defence). Wait for "continue".
+Work **one phase at a time** from `docs/STAGE3_PLAN.md`. At the end of each phase:
+
+1. Run `dotnet build` (0 warnings) and `dotnet test` (all green); plus `npm run build` for frontend phases and
+   `docker compose up --build` for container phases.
+2. Draft the phase entry in `docs/AI_LOG.md` (Stage 3 section): generated files, key decisions, tests.
+3. STOP and give the student a short explanation of what was built plus **numbered suggestions/questions** about the
+   implementation.
+4. After the student answers: apply requested changes, then complete the AI_LOG entry — each question, the student's
+   decision and short reasoning, and **where code was changed and where it was kept as generated**.
+5. Tick the phase checkboxes in `docs/STAGE3_PLAN.md`, commit `Stage 3 Phase N: <summary>`. Wait for "continue".
+
 - Do not `git push` unless the student asks.
-- Any deviation from `docs/PSP_Kursinis_1etapas_v2.md` → record it in `docs/DECISIONS.md`
-  (one short entry: what, why). This feeds the Stage 3 "what changed and why" section.
+- Any deviation from the Stage 1 document → record it in `docs/DECISIONS.md` (feeds "what changed and why").
 - If a spec number or scenario looks inconsistent, stop and ask; do not silently "fix" the spec.
 
 ## Commands
@@ -112,5 +117,6 @@ tests/AdvancedPCBuilder.Api.Tests     integration tests (WebApplicationFactory +
 ```
 dotnet build
 dotnet test
-dotnet run --project src/AdvancedPCBuilder.Api      # http://localhost:5080
+dotnet run --project src/AdvancedPCBuilder.Api      # local, SQLite, http://localhost:5080
+docker compose up --build -d                        # full system (after copying .env.example to .env)
 ```

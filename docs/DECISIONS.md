@@ -16,3 +16,21 @@ This list feeds the Stage 3 "what changed and why" section.
 | D9 | .NET 8 | .NET 10 | .NET 8 reached end of support on 2026-11-10; .NET 10 is the current LTS. |
 | D10 | — | `global.json` pins .NET SDK 10.0.404 (`rollForward: latestFeature`) | Reproducible builds: the dev machine also has a 10.0 preview SDK installed; the README can state one exact version. |
 | D11 | Rule messages in Lithuanian (§3.5 examples; also STAGE2_PLAN §3) | Rule messages in English, same content and numbers as the spec examples (e.g. "CPU cooler height 170 mm exceeds the case limit of 165 mm (over by 5 mm).") | CLAUDE.md conventions require English user-facing messages. Tests assert codes and numbers, not texts, so the language does not affect behaviour. |
+| D12 | — | API integration tests use a unique temporary SQLite **file** per test class (Stage 2 CLAUDE.md said in-memory SQLite) | The API opens a new connection per request; an in-memory SQLite database disappears with its connection. |
+
+## Stage 3 — status of the Stage 2 deviations and new decisions
+
+Stage 3 returns to the Stage 1 plan where Stage 2 had simplified it, and records the new choices.
+The table says what the final system does compared with the Stage 1 document. D7, D9, D10, D11 and D12 stay in force unchanged.
+
+| # | Stage 1 said | Final system (Stage 3) | Why / consequence |
+|---|---|---|---|
+| D1 | PostgreSQL | **Reverted to plan:** PostgreSQL in Docker with EF Core migrations. SQLite stays for automated tests and the optional local `dotnet run`; the provider is chosen by configuration (`Database:Provider`). | Containers make PostgreSQL free to start. Keeping SQLite for tests means the Stage 2 tests run without Docker. |
+| D2 | Redis cache | **Reverted to plan:** Redis cache for component catalogs and tenant settings, switchable by `Cache:Enabled`. | Needed for the performance quality attribute and its with/without-cache comparison. |
+| D3 | Docker, `docker compose up` | **Reverted to plan:** `docker compose up --build -d` starts the whole system; configuration from environment variables. | Stage 3 requirement. `dotnet run` (SQLite) is kept for development. |
+| D4 | React + TypeScript UI | **Reverted to plan:** minimal React + TypeScript (Vite) frontend served by nginx; the Stage 2 static page is removed. | Student decision: keep the Stage 1 technology choice. |
+| D5 | AI build generator | **Reverted to plan:** AI build generator using the **Gemini** API (Stage 1 did not name a provider). | Gemini has a free tier. The engine validates every AI proposal. |
+| D6 | Tenant from authentication | **Reverted to plan:** own JWT login; tenant and role come from token claims; the `X-Tenant-Id` header is removed. | Stage 3 requires login and roles. Isolation stays in the data layer. |
+| D8 | — | **Replaced:** EF Core migrations for PostgreSQL; `EnsureCreated()` only for SQLite (tests, local run). | Migrations were postponed until PostgreSQL. |
+| D13 | — | Passwords hashed with PBKDF2 (`Rfc2898DeriveBytes.Pbkdf2`, built into .NET) instead of ASP.NET Core Identity | No extra package or Identity tables; the hashing code is short enough to explain line by line. |
+| D14 | "Registration and settings": shop manages cart and markups | Per-tenant settings are the PSU safety margin and warning headroom (R5); components get per-tenant prices (EUR). No cart, markups or self-registration. | The setting changes the core module's result for one tenant only (Stage 3 criterion); prices are needed for the AI generator's budget. |
