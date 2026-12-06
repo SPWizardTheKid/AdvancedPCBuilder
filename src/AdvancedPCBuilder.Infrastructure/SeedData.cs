@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AdvancedPCBuilder.Infrastructure;
 
 /// <summary>
-/// Creates the database and seeds 2 tenants with their catalogs and one saved build each
+/// Creates the database and seeds 2 tenants with their catalogs, one saved build and two users each
 /// (STAGE2_PLAN.md §4; same numbers as Core.Tests/Fixtures/TestComponents.cs).
 /// Each tenant is seeded through its OWN tenant-scoped <see cref="AppDbContext"/>, so seeding goes
 /// through the same query filters and SaveChanges guard as normal requests (no bypass).
@@ -20,8 +20,18 @@ public static class SeedData
     public static readonly Guid TechShopBuildId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     public static readonly Guid PcMeistraiBuildId = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
+    /// <summary>
+    /// Password of every seeded demo user (admin@techshop, builder@techshop, admin@pcmeistrai, builder@pcmeistrai).
+    /// Public on purpose: it is printed in the README so anyone can try the demo (decision D15).
+    /// Only its PBKDF2 hash is stored in the database.
+    /// </summary>
+    public const string DemoPassword = "Demo123!";
+
     public static async Task InitializeAsync(
-        DbContextOptions<AppDbContext> options, CompatibilityEngine engine, CancellationToken cancellationToken = default)
+        DbContextOptions<AppDbContext> options,
+        CompatibilityEngine engine,
+        IPasswordHasher passwordHasher,
+        CancellationToken cancellationToken = default)
     {
         foreach (TenantSeed tenant in Tenants)
         {
@@ -43,6 +53,16 @@ public static class SeedData
                     Type = ComponentSpecSerializer.TypeOf(component.Spec),
                     Name = component.Name,
                     SpecJson = ComponentSpecSerializer.Serialize(component.Spec)
+                });
+            }
+            foreach (string role in new[] { UserRoles.Admin, UserRoles.Builder })
+            {
+                db.Users.Add(new UserEntity
+                {
+                    Id = Guid.NewGuid(),
+                    UserName = $"{role.ToLowerInvariant()}@{tenant.Id}",   // e.g. "builder@techshop"
+                    PasswordHash = passwordHasher.Hash(DemoPassword),
+                    Role = role
                 });
             }
             await db.SaveChangesAsync(cancellationToken);

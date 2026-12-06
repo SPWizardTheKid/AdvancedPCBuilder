@@ -42,21 +42,40 @@ Check your SDK: `dotnet --version` → `10.0.404` (or newer 10.0.x).
 
 ## Run
 
-From the repository root:
+From the repository root, once per machine, store a random JWT signing key (at least 32 characters)
+in .NET user-secrets (kept in your user profile, never in the repository):
+
+```
+dotnet user-secrets set Jwt:SigningKey "<any random text of 32+ characters>" --project src/AdvancedPCBuilder.Api
+```
+
+Then:
 
 ```
 dotnet run --project src/AdvancedPCBuilder.Api
 ```
 
+Without the key the app stops at startup with a message saying how to set it.
+
+Demo users (password **`Demo123!`** for all of them — a public demo password, see D15 in `docs/DECISIONS.md`):
+
+| User name | Tenant | Role |
+|---|---|---|
+| `admin@techshop` | techshop | Admin |
+| `builder@techshop` | techshop | Builder |
+| `admin@pcmeistrai` | pcmeistrai | Admin |
+| `builder@pcmeistrai` | pcmeistrai | Builder |
+
 The app listens on **http://localhost:5080**:
 
-- `http://localhost:5080` — simple demo page: choose a tenant and components (or press a preset
+- `http://localhost:5080` — simple demo page (logs in as the selected tenant's Builder): choose components (or press a preset
   S1 / S7 / S7 fixed), press **Check**, see the status, required PSU watts, the issues table and
   the response time. The page only calls the API below; all rules run on the server.
 - `http://localhost:5080/scalar` — interactive API reference for every endpoint.
 
 On the first start the database `src/AdvancedPCBuilder.Api/advancedpcbuilder.db` is created and
-seeded with the two tenants, their catalogs and one saved build each.
+seeded with the two tenants, their catalogs, one saved build and two users each. A database created
+before login existed has no `Users` table: delete it once (see "Reset the database").
 
 ## Test
 
@@ -64,9 +83,10 @@ seeded with the two tenants, their catalogs and one saved build each.
 dotnet test
 ```
 
-Expected: **96 tests, all passing** — 75 in `AdvancedPCBuilder.Core.Tests` (rules, engine, power
-calculator, scenarios S1–S7, request validation) and 21 in `AdvancedPCBuilder.Api.Tests`
-(HTTP integration, tenant isolation, demo page is served). The API tests use their own temporary SQLite file per
+Expected: **123 tests, all passing** — 78 in `AdvancedPCBuilder.Core.Tests` (rules, engine, power
+calculator, scenarios S1–S7, request validation, login) and 45 in `AdvancedPCBuilder.Api.Tests`
+(HTTP integration, login and tokens, tenant isolation, password hashing, demo page is served).
+The tests use their own test signing key, so no user-secret is needed to run them. The API tests use their own temporary SQLite file per
 test class, so they never touch the demo database.
 
 ## Configuration
@@ -76,6 +96,9 @@ Everything is in `src/AdvancedPCBuilder.Api/appsettings.json`:
 | Key | Default | Meaning |
 |---|---|---|
 | `ConnectionStrings:Default` | `Data Source=advancedpcbuilder.db` | SQLite file (relative to the working directory) |
+| `Jwt:SigningKey` | — (secret: user-secrets or env var `Jwt__SigningKey`) | HMAC-SHA256 key for login tokens, ≥ 32 bytes |
+| `Jwt:Issuer` / `Jwt:Audience` | `AdvancedPCBuilder` | Written into and checked in every token |
+| `Jwt:LifetimeMinutes` | 60 | How long a token is accepted |
 | `PowerEstimates:MotherboardW` | 50 | Estimated motherboard power, W |
 | `PowerEstimates:RamModuleW` | 5 | Per RAM module, W |
 | `PowerEstimates:M2SsdW` / `SataSsdW` / `HddW` | 8 / 5 / 10 | Per storage drive, W |
@@ -92,11 +115,15 @@ The app refuses to start if the connection string or the `PowerEstimates` sectio
 
 ## HTTP API
 
-Every `/api/*` request needs the header `X-Tenant-Id: techshop` or `X-Tenant-Id: pcmeistrai`.
-Missing or unknown tenant → **401**.
+Log in with `POST /api/auth/login` `{ "userName": "builder@techshop", "password": "Demo123!" }` →
+`{ token, expiresAt, userName, tenantId, role }`. Every other `/api/*` request needs the header
+`Authorization: Bearer <token>`; the tenant and role come only from that signed token.
+Missing, invalid, changed or expired token → **401**. Wrong user name or password → **401** (same answer for both).
 
 | Method | Route | Result |
 |---|---|---|
+| POST | `/api/auth/login` | 200 token (no token needed); 401 wrong user/password; 400 missing field |
+| GET | `/api/auth/me` | 200 `{ userName, tenantId, role }` from the token |
 | POST | `/api/compatibility/check` | 200 report (also for `Rejected` builds — that is a business result); 400 invalid input |
 | GET | `/api/components?type=Cpu` | 200 the tenant's components (`type` optional: Cpu, Motherboard, Ram, Gpu, Cooler, Case, Psu, Storage) |
 | GET | `/api/components/{id}` | 200 / 404 |
@@ -105,7 +132,7 @@ Missing or unknown tenant → **401**.
 | POST | `/api/builds` | body `{ "name", "request" }` → 201 build with its report; 400 invalid |
 | PUT | `/api/builds/{id}` | 200 re-checked build / 404 / 400 |
 | DELETE | `/api/builds/{id}` | 204 / 404 |
-| GET | `/health` | 200 (no tenant needed) |
+| GET | `/health` | 200 (no login needed) |
 
 Another tenant's ID always gives the same 404 as an ID that does not exist.
 
@@ -149,7 +176,8 @@ pcmeistrai has the same models under `pm-` IDs: `pm-cpu-65-am5`, `pm-mb-atx-am5`
 ## Demo steps
 
 Steps 2–4 can be done on the demo page (`http://localhost:5080`), steps 2–5 with `demo.http`
-(request numbers in brackets) or Scalar (fill the `X-Tenant-Id` field of each request).
+(send the login requests L1 and L2 first; request numbers in brackets) or Scalar (log in with
+`POST /api/auth/login`, then paste the token into the Bearer authentication field).
 
 1. `dotnet run --project src/AdvancedPCBuilder.Api` → open `http://localhost:5080`.
 2. Tenant `techshop`, check **S7** (preset button "S7"; `demo.http` #3): `ts-cpu-170-am5`,
@@ -161,10 +189,11 @@ Steps 2–4 can be done on the demo page (`http://localhost:5080`), steps 2–5 
 4. Error cases: set CPU to "— select —" and press Check (#5) → **400** with `errors.cpuId`; or S4,
    an E-ATX board in a Mini-ITX case (#6) → **Rejected** with only R1-FORM-FACTOR. On the page,
    switching the tenant to `pcmeistrai` reloads the dropdowns with only `pm-` components.
-5. Tenant isolation (#7–#15): with `X-Tenant-Id: pcmeistrai`,
+5. Tenant isolation (#7–#15): logged in as `admin@pcmeistrai`,
    `GET /api/builds/11111111-1111-1111-1111-111111111111` → **404**; `PUT` and `DELETE` → **404**;
-   then as `techshop` the same `GET` → 200, build "Biuro PC" unchanged. pcmeistrai using `ts-` IDs
-   in a check → 400 "not found". No header / unknown tenant → 401.
+   then as `builder@techshop` the same `GET` → 200, build "Biuro PC" unchanged. pcmeistrai using `ts-` IDs
+   in a check → 400 "not found". No token → 401; adding `X-Tenant-Id: techshop` to a pcmeistrai
+   request changes nothing (the tenant comes only from the token).
 6. `dotnet test` → all green. Test names read like the scenarios, e.g.
    `S7_TooTallCoolerAndWeakPsu_IsRejectedWithBothErrors`, `PcMeistrai_UpdateTechShopBuild_Returns404_AndBuildIsUnchanged`.
 
@@ -182,7 +211,7 @@ src/
   AdvancedPCBuilder.Infrastructure/  EF Core + SQLite: AppDbContext (tenant filters + guard), entities,
                                      EfComponentCatalog, EfBuildRepository, SeedData
   AdvancedPCBuilder.Api/             Minimal API: Program.cs, Endpoints/, Contracts/ (JSON DTOs),
-                                     Tenancy/ (X-Tenant-Id middleware), demo.http,
+                                     Auth/ (JWT options + issuer), Tenancy/ (tenant from token), demo.http,
                                      wwwroot/index.html (demo page, plain HTML + JavaScript, no build step)
 tests/
   AdvancedPCBuilder.Core.Tests/      pure unit tests: Rules/, Engine/, Scenarios/, Application/
@@ -203,7 +232,6 @@ See `docs/DECISIONS.md` for the reasons.
 - PostgreSQL (instead of SQLite) and EF Core migrations (instead of `EnsureCreated`)
 - Docker / docker compose launch
 - Redis cache and performance evidence (load tests)
-- Authentication, login, users and roles (the tenant currently comes from the `X-Tenant-Id` header)
 - Per-tenant configuration (custom margins, settings)
 - React + TypeScript frontend
 - AI build generator

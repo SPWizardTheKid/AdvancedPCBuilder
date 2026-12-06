@@ -8,9 +8,9 @@ namespace AdvancedPCBuilder.Api.Endpoints;
 /// <summary>POST /api/compatibility/check — the core scenario (spec §3.2).</summary>
 public static class CompatibilityEndpoints
 {
-    public static void MapCompatibilityEndpoints(this IEndpointRouteBuilder app)
+    public static void MapCompatibilityEndpoints(this IEndpointRouteBuilder api)
     {
-        RouteGroupBuilder group = app.MapGroup("/api/compatibility").WithTags("Compatibility");
+        RouteGroupBuilder group = api.MapGroup("/compatibility").WithTags("Compatibility");
         group.MapPost("/check", CheckAsync);
     }
 

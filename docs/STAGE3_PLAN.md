@@ -58,12 +58,12 @@ Prerequisite (student): Docker Desktop (WSL2 backend) installed before Phase 3.
 - [x] `dotnet-ef` 10.0.15 as a local tool (`dotnet-tools.json` in the repo root)
 
 ### Phase 1 — Login, roles, tenant from token
-- [ ] Infrastructure: `UserEntity (Id, TenantId, UserName, PasswordHash, Role)`, `Users` table without query filter (login runs before the tenant is known; only the user store reads it); `Pbkdf2PasswordHasher` (SHA-256, random salt, 100k iterations, `FixedTimeEquals`)
-- [ ] Core/Application: `IUserStore` port, `IPasswordHasher` port, `AuthService.LoginAsync` → user or null (same result for unknown user / wrong password)
-- [ ] Api: `JwtTokenIssuer` (config `Jwt:Issuer/Audience/SigningKey/LifetimeMinutes`; startup fails if key missing/short); `AddJwtBearer`; policy `AdminOnly`; `POST /api/auth/login` (anonymous) → `{ token, expiresAt, userName, tenantId, role }`; `GET /api/auth/me`
-- [ ] Replace `TenantResolutionMiddleware`: `HttpTenantContext` reads the `tenant_id` claim; `/api` group `.RequireAuthorization()`; 401 no/invalid token, 403 wrong role; query filters + SaveChanges guard + concurrency token unchanged
-- [ ] Seed users `admin@techshop`, `builder@techshop`, `admin@pcmeistrai`, `builder@pcmeistrai` (demo password in README; decision recorded)
-- [ ] Tests: `ApiFactory` login helper; Stage 2 `TenantIsolationTests` / `CompatibilityApiTests` adapted (same assertions, token instead of header); new: wrong password → 401, no token → 401, tampered token → 401, spoofed `X-Tenant-Id` ignored; Core `AuthService` + hasher tests
+- [x] Infrastructure: `UserEntity (Id, TenantId, UserName, PasswordHash, Role)`, `Users` table without query filter (login runs before the tenant is known; only the user store reads it); `Pbkdf2PasswordHasher` (SHA-256, random salt, 100k iterations, `FixedTimeEquals`)
+- [x] Core/Application: `IUserStore` port, `IPasswordHasher` port, `AuthService.LoginAsync` → user or null (same result for unknown user / wrong password)
+- [x] Api: `JwtTokenIssuer` (config `Jwt:Issuer/Audience/SigningKey/LifetimeMinutes`; startup fails if key missing/short); `AddJwtBearer`; policy `AdminOnly`; `POST /api/auth/login` (anonymous) → `{ token, expiresAt, userName, tenantId, role }`; `GET /api/auth/me`
+- [x] Replace `TenantResolutionMiddleware`: `HttpTenantContext` reads the `tenant_id` claim; `/api` group `.RequireAuthorization()`; 401 no/invalid token, 403 wrong role (policy ready; first AdminOnly endpoint + 403 test in Phase 2); query filters + SaveChanges guard + concurrency token unchanged
+- [x] Seed users `admin@techshop`, `builder@techshop`, `admin@pcmeistrai`, `builder@pcmeistrai` (demo password in README; decision recorded)
+- [x] Tests: `ApiFactory` login helper; Stage 2 `TenantIsolationTests` / `CompatibilityApiTests` adapted (same assertions, token instead of header); new: wrong password → 401, no token → 401, tampered token → 401, spoofed `X-Tenant-Id` ignored; Core `AuthService` + hasher tests
 
 ### Phase 2 — Per-tenant settings, Admin catalog management, prices
 - [ ] Core domain: global `PowerEstimates` (wattages, config) + per-tenant `PowerPolicy(SafetyMarginPercent, WarningHeadroomPercent)`; `CompatibilityContext(Build, Policy)`; `ICompatibilityRule.Evaluate(CompatibilityContext)`; `CompatibilityEngine.Check(build, policy)`; `PowerCalculator` uses the policy (one-time signature change in the 9 rules, before the extensibility baseline)
@@ -79,6 +79,7 @@ Prerequisite (student): Docker Desktop (WSL2 backend) installed before Phase 3.
 - [ ] `docker-compose.yml`: postgres (healthcheck, volume), redis, migrator, api (web added in Phase 5); env config; `.env.example` committed, `.env` git-ignored
 - [ ] Stateless demo: `docker compose up -d --scale api=2`, instance id visible per response, same token works on both
 - [ ] Tests stay on SQLite; test that the provider follows configuration
+- [ ] Demo password overridable by env var (`Seed__DemoPassword`, default `Demo123!`); `.env.example` documents it and `Jwt__SigningKey` (student decision, Phase 1 review). Setup must work on a fresh machine (the defence laptop)
 
 ### Phase 4 — Redis cache + performance test (main quality attribute)
 - [ ] `CachedComponentCatalog` decorator (cache-aside, key `catalog:{tenantId}`), `CachedTenantSettingsStore` (key `settings:{tenantId}`); writes invalidate; registered only when `Cache:Enabled=true`

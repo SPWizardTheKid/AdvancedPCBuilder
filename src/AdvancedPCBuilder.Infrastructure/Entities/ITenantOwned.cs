@@ -1,8 +1,9 @@
 namespace AdvancedPCBuilder.Infrastructure.Entities;
 
 /// <summary>
-/// Marks a row that belongs to one tenant. <see cref="AppDbContext"/> filters every query on it
-/// and its SaveChanges guard blocks writes to rows of other tenants.
+/// Marks a row that belongs to one tenant. The SaveChanges guard of <see cref="AppDbContext"/> blocks
+/// writes to rows of other tenants. Queries are filtered by tenant too, except for the Users table
+/// (see <see cref="UserEntity"/>).
 /// </summary>
 public interface ITenantOwned
 {

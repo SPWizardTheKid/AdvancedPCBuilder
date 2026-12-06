@@ -33,6 +33,7 @@ public static class CoreServices
         services.AddScoped<BuildResolver>();
         services.AddScoped<CompatibilityCheckService>();
         services.AddScoped<BuildService>();
+        services.AddScoped<AuthService>();
 
         return services;
     }

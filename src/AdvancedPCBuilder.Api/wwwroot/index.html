@@ -48,10 +48,10 @@
   <header>
     <h1>AdvancedPCBuilder — compatibility check</h1>
     <div>
-      <label for="tenant" style="display:inline; margin-right:6px">Tenant (X-Tenant-Id)</label>
+      <label for="tenant" style="display:inline; margin-right:6px">Logged in as</label>
       <select id="tenant" style="width:auto">
-        <option value="techshop">techshop — TechShop UAB</option>
-        <option value="pcmeistrai">pcmeistrai — PC Meistrai MB</option>
+        <option value="techshop">builder@techshop — TechShop UAB</option>
+        <option value="pcmeistrai">builder@pcmeistrai — PC Meistrai MB</option>
       </select>
     </div>
     <div class="presets">
@@ -100,7 +100,7 @@
       <div class="buttons">
         <button class="primary" id="check">Check</button>
       </div>
-      <p class="muted">* required. The presets fill this form with techshop components (and switch the tenant to techshop).</p>
+      <p class="muted">* required. The presets fill this form with techshop components (and switch the user to builder@techshop).</p>
     </section>
 
     <section id="resultPanel">
@@ -133,11 +133,28 @@
 
     const $ = (id) => document.getElementById(id);
 
-    // Every API call sends the selected tenant in the X-Tenant-Id header.
-    function api(path, options = {}) {
+    // Temporary Stage 2 page (replaced by the React frontend in Phase 5): logs in as the demo Builder
+    // of the selected tenant and sends the token. The server takes the tenant from the token only.
+    const DEMO_PASSWORD = "Demo123!";   // public demo password, also in the README
+    const tokens = {};                  // tenant → token, so each tenant logs in once per page load
+
+    async function tokenFor(tenant) {
+      if (!tokens[tenant]) {
+        const response = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userName: `builder@${tenant}`, password: DEMO_PASSWORD })
+        });
+        tokens[tenant] = (await response.json()).token;
+      }
+      return tokens[tenant];
+    }
+
+    async function api(path, options = {}) {
+      const token = await tokenFor($("tenant").value);
       return fetch(path, {
         ...options,
-        headers: { "X-Tenant-Id": $("tenant").value, "Content-Type": "application/json" }
+        headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" }
       });
     }
 

@@ -1,5 +1,8 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using AdvancedPCBuilder.Api.Contracts;
 using AdvancedPCBuilder.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -20,6 +23,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public const string TechShop = SeedData.TechShopId;
     public const string PcMeistrai = SeedData.PcMeistraiId;
 
+    // Seeded demo users (password SeedData.DemoPassword).
+    public const string TechShopAdmin = "admin@techshop";
+    public const string TechShopBuilder = "builder@techshop";
+    public const string PcMeistraiAdmin = "admin@pcmeistrai";
+    public const string PcMeistraiBuilder = "builder@pcmeistrai";
+
+    /// <summary>Signing key used only by the in-memory test server (never by a real deployment).</summary>
+    public const string TestSigningKey = "test-only-signing-key-0123456789-abcdefghijklmnop";
+    public const string JwtIssuer = "AdvancedPCBuilder";
+    public const string JwtAudience = "AdvancedPCBuilder";
+
     /// <summary>Same JSON settings as the API: camelCase and enums as strings.</summary>
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -33,15 +47,33 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        // Overrides ConnectionStrings:Default from appsettings.json before Program.cs reads it.
+        // Override appsettings.json / user-secrets before Program.cs reads them.
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
+        builder.UseSetting("Jwt:SigningKey", TestSigningKey);
     }
 
-    /// <summary>An HTTP client that sends the X-Tenant-Id header on every request.</summary>
-    public HttpClient CreateTenantClient(string tenantId)
+    /// <summary>Logs in through POST /api/auth/login and returns the response (token, tenant, role).</summary>
+    public async Task<LoginResponse> LoginAsync(string userName, string password = SeedData.DemoPassword)
     {
         HttpClient client = CreateClient();
-        client.DefaultRequestHeaders.Add("X-Tenant-Id", tenantId);
+        HttpResponseMessage response = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(userName, password));
+        response.EnsureSuccessStatusCode();
+        LoginResponse? login = await response.Content.ReadFromJsonAsync<LoginResponse>(Json);
+        return login!;
+    }
+
+    /// <summary>An HTTP client that sends "Authorization: Bearer {token}" of the given user on every request.</summary>
+    public async Task<HttpClient> CreateClientForAsync(string userName)
+    {
+        LoginResponse login = await LoginAsync(userName);
+        return CreateClientWithToken(login.Token);
+    }
+
+    /// <summary>An HTTP client that sends exactly this token (used to test forged and tampered tokens).</summary>
+    public HttpClient CreateClientWithToken(string token)
+    {
+        HttpClient client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;
     }
 

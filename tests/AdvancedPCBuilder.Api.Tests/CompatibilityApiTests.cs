@@ -7,17 +7,28 @@ using Microsoft.AspNetCore.Http;
 
 namespace AdvancedPCBuilder.Api.Tests;
 
-/// <summary>POST /api/compatibility/check end to end: HTTP → middleware → service → engine → SQLite catalog.</summary>
-public class CompatibilityApiTests : IClassFixture<ApiFactory>
+/// <summary>
+/// POST /api/compatibility/check end to end: HTTP → token check → service → engine → SQLite catalog.
+/// Logged in as builder@techshop (a Builder may run checks).
+/// </summary>
+public class CompatibilityApiTests : IClassFixture<ApiFactory>, IAsyncLifetime
 {
     private const string CheckUrl = "/api/compatibility/check";
 
-    private readonly HttpClient _techshop;
+    private readonly ApiFactory _factory;
+    private HttpClient _techshop = null!;
 
     public CompatibilityApiTests(ApiFactory factory)
     {
-        _techshop = factory.CreateTenantClient(ApiFactory.TechShop);
+        _factory = factory;
     }
+
+    public async Task InitializeAsync()
+    {
+        _techshop = await _factory.CreateClientForAsync(ApiFactory.TechShopBuilder);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     [Fact]
     public async Task S1_NormalBuild_Returns200_Approved_Required414W()

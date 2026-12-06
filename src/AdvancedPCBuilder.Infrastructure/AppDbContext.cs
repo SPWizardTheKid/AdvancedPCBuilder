@@ -10,6 +10,7 @@ namespace AdvancedPCBuilder.Infrastructure;
 /// 1. Global query filters: every query on tenant-owned tables gets "WHERE TenantId = @current".
 /// 2. SaveChanges guard: new rows get the current TenantId; changing or deleting a row of
 ///    another tenant throws <see cref="InvalidOperationException"/>.
+/// The Users table is the one exception to (1): login must find a user before the tenant is known.
 /// </summary>
 public sealed class AppDbContext : DbContext
 {
@@ -24,6 +25,7 @@ public sealed class AppDbContext : DbContext
     public DbSet<TenantEntity> Tenants => Set<TenantEntity>();
     public DbSet<ComponentEntity> Components => Set<ComponentEntity>();
     public DbSet<SavedBuildEntity> SavedBuilds => Set<SavedBuildEntity>();
+    public DbSet<UserEntity> Users => Set<UserEntity>();
 
     /// <summary>Used by the query filters. EF Core reads it again for every query of this context instance.</summary>
     private string CurrentTenantId => _tenant.TenantId;
@@ -61,6 +63,18 @@ public sealed class AppDbContext : DbContext
             build.HasIndex(b => b.TenantId);
             build.HasOne<TenantEntity>().WithMany().HasForeignKey(b => b.TenantId);
             build.HasQueryFilter(b => b.TenantId == CurrentTenantId);
+        });
+
+        modelBuilder.Entity<UserEntity>(user =>
+        {
+            user.ToTable("Users");
+            user.HasKey(u => u.Id);
+            user.Property(u => u.UserName).IsRequired();
+            user.Property(u => u.PasswordHash).IsRequired();
+            user.Property(u => u.Role).IsRequired();
+            user.HasIndex(u => u.UserName).IsUnique();   // login is by user name only, so it must be unique
+            user.HasOne<TenantEntity>().WithMany().HasForeignKey(u => u.TenantId);
+            // No query filter on purpose (see UserEntity); writes still go through the SaveChanges guard.
         });
     }
 

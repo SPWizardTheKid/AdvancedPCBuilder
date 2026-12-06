@@ -11,21 +11,29 @@ namespace AdvancedPCBuilder.Api.Tests;
 /// Tenant isolation through the HTTP API. pcmeistrai tries to read and change techshop's data
 /// (seeded build 1111…, ts- components) and must fail exactly as if the data did not exist.
 /// Nothing here depends on a UI: every call goes straight to the API.
+/// The attacker is pcmeistrai's ADMIN (the strongest role): a role never crosses the tenant boundary.
+/// The tenant comes only from the signed token, so changing IDs or headers in the request does not help.
 /// </summary>
-public class TenantIsolationTests : IClassFixture<ApiFactory>
+public class TenantIsolationTests : IClassFixture<ApiFactory>, IAsyncLifetime
 {
     private static readonly string TechShopBuildUrl = $"/api/builds/{SeedData.TechShopBuildId}";
 
     private readonly ApiFactory _factory;
-    private readonly HttpClient _techshop;
-    private readonly HttpClient _pcmeistrai;
+    private HttpClient _techshop = null!;
+    private HttpClient _pcmeistrai = null!;
 
     public TenantIsolationTests(ApiFactory factory)
     {
         _factory = factory;
-        _techshop = factory.CreateTenantClient(ApiFactory.TechShop);
-        _pcmeistrai = factory.CreateTenantClient(ApiFactory.PcMeistrai);
     }
+
+    public async Task InitializeAsync()
+    {
+        _techshop = await _factory.CreateClientForAsync(ApiFactory.TechShopBuilder);
+        _pcmeistrai = await _factory.CreateClientForAsync(ApiFactory.PcMeistraiAdmin);
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     // ---- Read isolation ----
 
@@ -115,10 +123,10 @@ public class TenantIsolationTests : IClassFixture<ApiFactory>
         Assert.Contains("not found", Assert.Single(problem.Errors["cpuId"]));
     }
 
-    // ---- Tenant must be known ----
+    // ---- Tenant comes only from the token ----
 
     [Fact]
-    public async Task NoTenantHeader_Returns401()
+    public async Task NoToken_Returns401()
     {
         HttpClient anonymous = _factory.CreateClient();
 
@@ -128,13 +136,16 @@ public class TenantIsolationTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task UnknownTenant_Returns401()
+    public async Task PcMeistraiToken_WithSpoofedTenantHeader_StillSeesOnlyPcMeistraiData()
     {
-        HttpClient unknown = _factory.CreateTenantClient("no-such-shop");
+        // The Stage 2 header is gone; sending it now must change nothing.
+        _pcmeistrai.DefaultRequestHeaders.Add("X-Tenant-Id", ApiFactory.TechShop);
 
-        HttpResponseMessage response = await unknown.GetAsync("/api/components");
+        List<ComponentResponse> components = await GetComponentsAsync(_pcmeistrai);
+        HttpResponseMessage buildResponse = await _pcmeistrai.GetAsync(TechShopBuildUrl);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.All(components, c => Assert.StartsWith("pm-", c.Id));
+        Assert.Equal(HttpStatusCode.NotFound, buildResponse.StatusCode);
     }
 
     private static async Task<List<ComponentResponse>> GetComponentsAsync(HttpClient client)

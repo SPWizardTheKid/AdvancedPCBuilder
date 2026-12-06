@@ -1,19 +1,24 @@
+using System.Security.Claims;
+using AdvancedPCBuilder.Api.Auth;
 using AdvancedPCBuilder.Core.Application;
 
 namespace AdvancedPCBuilder.Api.Tenancy;
 
 /// <summary>
-/// The tenant of the current HTTP request. Registered as scoped (one instance per request).
-/// <see cref="TenantResolutionMiddleware"/> sets it from the X-Tenant-Id header before any
-/// endpoint runs; the data layer reads it through <see cref="ITenantContext"/>.
+/// The tenant of the current HTTP request = the "tenant_id" claim of its validated login token.
+/// Nothing the client sends besides the signed token (no header, no query parameter, no body field)
+/// can change it. Without a valid token the tenant is empty: an empty tenant sees no rows and cannot save any.
+/// The data layer reads it through <see cref="ITenantContext"/>.
 /// </summary>
 public sealed class HttpTenantContext : ITenantContext
 {
-    /// <summary>Empty until the middleware sets it. An empty tenant sees no rows and cannot save any.</summary>
-    public string TenantId { get; private set; } = "";
+    private readonly IHttpContextAccessor _httpContextAccessor;
 
-    public void SetTenant(string tenantId)
+    public HttpTenantContext(IHttpContextAccessor httpContextAccessor)
     {
-        TenantId = tenantId;
+        _httpContextAccessor = httpContextAccessor;
     }
+
+    public string TenantId =>
+        _httpContextAccessor.HttpContext?.User.FindFirstValue(AuthClaims.TenantId) ?? "";
 }

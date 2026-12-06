@@ -12,9 +12,9 @@ public static class BuildEndpoints
 {
     private const string Build = "Build";
 
-    public static void MapBuildEndpoints(this IEndpointRouteBuilder app)
+    public static void MapBuildEndpoints(this IEndpointRouteBuilder api)
     {
-        RouteGroupBuilder group = app.MapGroup("/api/builds").WithTags("Builds");
+        RouteGroupBuilder group = api.MapGroup("/builds").WithTags("Builds");
         group.MapGet("/", ListAsync);
         group.MapGet("/{id:guid}", GetAsync);
         group.MapPost("/", CreateAsync);

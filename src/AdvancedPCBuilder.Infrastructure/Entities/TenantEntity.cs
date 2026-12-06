@@ -1,6 +1,6 @@
 namespace AdvancedPCBuilder.Infrastructure.Entities;
 
-/// <summary>A tenant (shop). Not tenant-owned itself: the API reads this table to check the X-Tenant-Id header.</summary>
+/// <summary>A tenant (shop). Not tenant-owned itself; components, saved builds and users point to it.</summary>
 public sealed class TenantEntity
 {
     public string Id { get; set; } = "";

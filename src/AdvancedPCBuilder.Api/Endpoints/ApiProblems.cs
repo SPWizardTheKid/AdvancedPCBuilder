@@ -21,4 +21,11 @@ public static class ApiProblems
             statusCode: StatusCodes.Status404NotFound,
             title: $"{what} not found.",
             detail: $"{what} '{id}' was not found.");
+
+    /// <summary>401 for a failed login. The same text for an unknown user and a wrong password.</summary>
+    public static ProblemHttpResult LoginFailed() =>
+        TypedResults.Problem(
+            statusCode: StatusCodes.Status401Unauthorized,
+            title: "Login failed.",
+            detail: "Wrong user name or password.");
 }

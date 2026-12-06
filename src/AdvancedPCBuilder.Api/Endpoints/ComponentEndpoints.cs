@@ -8,9 +8,9 @@ namespace AdvancedPCBuilder.Api.Endpoints;
 /// <summary>GET /api/components — the current tenant's catalog (other tenants' components are invisible).</summary>
 public static class ComponentEndpoints
 {
-    public static void MapComponentEndpoints(this IEndpointRouteBuilder app)
+    public static void MapComponentEndpoints(this IEndpointRouteBuilder api)
     {
-        RouteGroupBuilder group = app.MapGroup("/api/components").WithTags("Components");
+        RouteGroupBuilder group = api.MapGroup("/components").WithTags("Components");
         group.MapGet("/", ListAsync);
         group.MapGet("/{id}", GetAsync);
     }
