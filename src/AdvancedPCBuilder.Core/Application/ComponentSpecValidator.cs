@@ -43,6 +43,7 @@ public static class ComponentSpecValidator
             case GpuSpec gpu when type == ComponentType.Gpu:
                 CheckRange(errors, "specs.lengthMm", gpu.LengthMm, min: 1);
                 CheckRange(errors, "specs.boardPowerW", gpu.BoardPowerW, min: 1);
+                ValidatePowerConnectors(errors, gpu.PowerConnectors);
                 break;
 
             case AirCoolerSpec air when type == ComponentType.Cooler:
@@ -86,6 +87,7 @@ public static class ComponentSpecValidator
 
             case PsuSpec psu when type == ComponentType.Psu:
                 CheckRange(errors, "specs.wattage", psu.Wattage, min: 1);
+                ValidatePowerConnectors(errors, psu.PowerConnectors);
                 break;
 
             case StorageSpec storage when type == ComponentType.Storage:
@@ -132,6 +134,18 @@ public static class ComponentSpecValidator
                 }
             }
         }
+    }
+
+    /// <summary>Optional (null = unknown, rule R9 is skipped); when given, the counts must not be negative.</summary>
+    private static void ValidatePowerConnectors(ValidationErrors errors, PowerConnectors? connectors)
+    {
+        if (connectors is null)
+        {
+            return;
+        }
+
+        CheckRange(errors, "specs.powerConnectors.eightPin", connectors.EightPin, min: 0);
+        CheckRange(errors, "specs.powerConnectors.sixteenPin", connectors.SixteenPin, min: 0);
     }
 
     private static void RequireText(ValidationErrors errors, string field, string? value)

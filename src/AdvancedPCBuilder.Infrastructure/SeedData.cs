@@ -8,7 +8,8 @@ namespace AdvancedPCBuilder.Infrastructure;
 
 /// <summary>
 /// Seeds 2 tenants (PSU policy 20 / 10) with their priced catalogs, one saved build and two users each
-/// (STAGE2_PLAN.md §4; same numbers as Core.Tests/Fixtures/TestComponents.cs).
+/// (STAGE2_PLAN.md §4; same numbers as Core.Tests/Fixtures/TestComponents.cs, plus the R9 power
+/// connectors of GPUs and PSUs, which the Stage 2 test fixtures do not have).
 /// Each tenant is seeded through its OWN tenant-scoped <see cref="AppDbContext"/>, so seeding goes
 /// through the same query filters and SaveChanges guard as normal requests (no bypass).
 /// Seeded builds are checked by the real resolver and engine, so their stored reports are genuine.
@@ -95,6 +96,14 @@ public static class SeedData
         }
     }
 
+    // ---- PCIe power connectors for rule R9 (Stage 3): a GPU lists the sockets it needs, a PSU its cables ----
+    // Chosen so that every Stage 2 scenario keeps its result; GPU 425 W (16-pin) shows R9:
+    // with PSU 450/600 W (2 × 8-pin) -> Error (adapter needs 3 plugs), with PSU 750 W (4 × 8-pin) -> Warning.
+    // Must stay ABOVE the specs that use it: static fields are initialised top to bottom.
+    private static readonly PowerConnectors SixteenPin = new(EightPin: 0, SixteenPin: 1);
+
+    private static PowerConnectors EightPin(int count) => new(EightPin: count, SixteenPin: 0);
+
     // ---- Shared specs (both tenants stock some of the same models under their own IDs) ----
 
     private static readonly CpuSpec Cpu65Am5 = new("AM5", TdpW: 65);
@@ -105,7 +114,7 @@ public static class SeedData
         FormFactor.EAtx, "AM5", MemoryType.Ddr5, DimmSlots: 4, SataPorts: 8,
         M2Slots: [new M2SlotSpec("M2_1", []), new M2SlotSpec("M2_2", []), new M2SlotSpec("M2_3", [7, 8])]);
     private static readonly RamSpec RamDdr5_34 = new(MemoryType.Ddr5, HeightMm: 34);
-    private static readonly GpuSpec Gpu200_270 = new(LengthMm: 270, BoardPowerW: 200);
+    private static readonly GpuSpec Gpu200_270 = new(LengthMm: 270, BoardPowerW: 200, EightPin(1));
     private static readonly AirCoolerSpec CoolAir155 = new(HeightMm: 155, RamClearanceMm: 40, FanCount: 1);
     private static readonly CaseSpec CaseMid360 = new(
         SupportedFormFactors: [FormFactor.Atx, FormFactor.MicroAtx, FormFactor.MiniItx],
@@ -113,7 +122,7 @@ public static class SeedData
     private static readonly CaseSpec CaseItx = new(
         SupportedFormFactors: [FormFactor.MiniItx],
         MaxCoolerHeightMm: 160, MaxGpuLengthMm: 330, SupportedFrontRadiatorsMm: []);
-    private static readonly PsuSpec Psu600 = new(Wattage: 600);
+    private static readonly PsuSpec Psu600 = new(Wattage: 600, EightPin(2));
     private static readonly StorageSpec SsdM2 = new(StorageInterface.M2);
 
     private static readonly TenantSeed TechShop = new(
@@ -130,11 +139,11 @@ public static class SeedData
             new("ts-ram-ddr5-34", "RAM DDR5 module, 34 mm", RamDdr5_34, PriceEur: 59),
             new("ts-ram-ddr5-56", "RAM DDR5 module, 56 mm (tall heatsink)", new RamSpec(MemoryType.Ddr5, HeightMm: 56), PriceEur: 79),
             new("ts-ram-ddr4-32", "RAM DDR4 module, 32 mm", new RamSpec(MemoryType.Ddr4, HeightMm: 32), PriceEur: 39),
-            new("ts-gpu-200-270", "GPU 200 W, 270 mm", Gpu200_270, PriceEur: 329),
-            new("ts-gpu-220-308", "GPU 220 W, 308 mm", new GpuSpec(LengthMm: 308, BoardPowerW: 220), PriceEur: 449),
-            new("ts-gpu-220-309", "GPU 220 W, 309 mm", new GpuSpec(LengthMm: 309, BoardPowerW: 220), PriceEur: 459),
-            new("ts-gpu-425-300", "GPU 425 W, 300 mm", new GpuSpec(LengthMm: 300, BoardPowerW: 425), PriceEur: 1599),
-            new("ts-gpu-250-280", "GPU 250 W, 280 mm", new GpuSpec(LengthMm: 280, BoardPowerW: 250), PriceEur: 599),
+            new("ts-gpu-200-270", "GPU 200 W, 270 mm, 1× 8-pin", Gpu200_270, PriceEur: 329),
+            new("ts-gpu-220-308", "GPU 220 W, 308 mm, 2× 8-pin", new GpuSpec(LengthMm: 308, BoardPowerW: 220, EightPin(2)), PriceEur: 449),
+            new("ts-gpu-220-309", "GPU 220 W, 309 mm, 2× 8-pin", new GpuSpec(LengthMm: 309, BoardPowerW: 220, EightPin(2)), PriceEur: 459),
+            new("ts-gpu-425-300", "GPU 425 W, 300 mm, 16-pin", new GpuSpec(LengthMm: 300, BoardPowerW: 425, SixteenPin), PriceEur: 1599),
+            new("ts-gpu-250-280", "GPU 250 W, 280 mm, 2× 8-pin", new GpuSpec(LengthMm: 280, BoardPowerW: 250, EightPin(2)), PriceEur: 599),
             new("ts-cool-air-155", "Air cooler 155 mm, 1 fan", CoolAir155, PriceEur: 39),
             new("ts-cool-air-155-dual", "Air cooler 155 mm, 2 fans", CoolAir155 with { FanCount = 2 }, PriceEur: 59),
             new("ts-cool-air-160-dual", "Air cooler 160 mm, 2 fans", new AirCoolerSpec(HeightMm: 160, RamClearanceMm: 40, FanCount: 2), PriceEur: 69),
@@ -143,9 +152,9 @@ public static class SeedData
             new("ts-cool-aio-240", "AIO 240 mm", new AioCoolerSpec(RadiatorSizeMm: 240, RadiatorThicknessMm: 52, FanCount: 2), PriceEur: 119),
             new("ts-case-mid-360", "Mid tower case (GPU up to 360 mm)", CaseMid360, PriceEur: 89),
             new("ts-case-itx", "Mini-ITX case", CaseItx, PriceEur: 99),
-            new("ts-psu-450", "PSU 450 W", new PsuSpec(Wattage: 450), PriceEur: 59),
-            new("ts-psu-600", "PSU 600 W", Psu600, PriceEur: 79),
-            new("ts-psu-750", "PSU 750 W", new PsuSpec(Wattage: 750), PriceEur: 109),
+            new("ts-psu-450", "PSU 450 W, 2× 8-pin", new PsuSpec(Wattage: 450, EightPin(2)), PriceEur: 59),
+            new("ts-psu-600", "PSU 600 W, 2× 8-pin", Psu600, PriceEur: 79),
+            new("ts-psu-750", "PSU 750 W, 4× 8-pin", new PsuSpec(Wattage: 750, EightPin(4)), PriceEur: 109),
             new("ts-ssd-m2-1tb", "M.2 NVMe SSD 1 TB", SsdM2, PriceEur: 79),
             new("ts-ssd-sata-1tb", "SATA SSD 1 TB", new StorageSpec(StorageInterface.SataSsd), PriceEur: 69),
             new("ts-hdd-4tb", "HDD 4 TB", new StorageSpec(StorageInterface.Hdd), PriceEur: 89)
@@ -166,11 +175,11 @@ public static class SeedData
             new("pm-mb-atx-am5", "Motherboard ATX AM5 DDR5", MbAtxAm5, PriceEur: 179),
             new("pm-mb-eatx-am5", "Motherboard E-ATX AM5 DDR5", MbEatxAm5, PriceEur: 419),
             new("pm-ram-ddr5-34", "RAM DDR5 module, 34 mm", RamDdr5_34, PriceEur: 55),
-            new("pm-gpu-200-270", "GPU 200 W, 270 mm", Gpu200_270, PriceEur: 339),
+            new("pm-gpu-200-270", "GPU 200 W, 270 mm, 1× 8-pin", Gpu200_270, PriceEur: 339),
             new("pm-cool-air-155", "Air cooler 155 mm, 1 fan", CoolAir155, PriceEur: 35),
             new("pm-case-mid-360", "Mid tower case (GPU up to 360 mm)", CaseMid360, PriceEur: 95),
             new("pm-case-itx", "Mini-ITX case", CaseItx, PriceEur: 105),
-            new("pm-psu-600", "PSU 600 W", Psu600, PriceEur: 75),
+            new("pm-psu-600", "PSU 600 W, 2× 8-pin", Psu600, PriceEur: 75),
             new("pm-ssd-m2-1tb", "M.2 NVMe SSD 1 TB", SsdM2, PriceEur: 85)
         ],
         PcMeistraiBuildId,

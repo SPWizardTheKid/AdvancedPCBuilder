@@ -12,4 +12,7 @@ public static class RuleCodes
     public const string RamType = "R6-RAM-TYPE";
     public const string RamClearance = "R7-RAM-CLEARANCE";
     public const string M2Sata = "R8-M2-SATA";
+
+    /// <summary>Stage 3 extension (spec §3.4 listed GPU power connectors as a future rule).</summary>
+    public const string GpuConnectors = "R9-GPU-CONNECTORS";
 }

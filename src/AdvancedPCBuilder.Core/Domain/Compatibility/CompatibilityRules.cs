@@ -20,6 +20,7 @@ public static class CompatibilityRules
         new PsuPowerRule(power),
         new RamTypeRule(),
         new RamClearanceRule(),
-        new M2SataSharingRule()
+        new M2SataSharingRule(),
+        new GpuPowerConnectorRule()
     ];
 }
