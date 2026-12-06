@@ -31,17 +31,47 @@ data layer (EF Core query filters + a SaveChanges guard), not by the UI.
 
 | Tool | Version | Required? |
 |---|---|---|
-| .NET SDK | **10.0.404** (pinned in `global.json`; any later 10.0.x SDK is also accepted) | Yes |
+| Docker Desktop (WSL2 backend on Windows) with Docker Compose v2 | any recent | For the full system (PostgreSQL) |
+| .NET SDK | **10.0.404** (pinned in `global.json`; any later 10.0.x SDK is also accepted) | For tests and the local SQLite run |
 | Git | any | To clone |
 | VS Code + C# Dev Kit | any | Optional (editor) |
 | VS Code REST Client extension | any | Optional (to run `demo.http`) |
 
-Nothing else is needed: the database is a SQLite **file** that is created automatically on the
-first start. No database server, no Docker, no API keys.
+Check: `docker compose version`, `dotnet --version` → `10.0.404` (or newer 10.0.x).
 
-Check your SDK: `dotnet --version` → `10.0.404` (or newer 10.0.x).
+## Run the full system (Docker, PostgreSQL)
 
-## Run
+Once per machine, create `.env` (git-ignored) from `.env.example` with two random secrets —
+paste these two lines into PowerShell (Windows PowerShell 5.1 or PowerShell 7) in the repository root:
+
+```powershell
+$key = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($key)
+(Get-Content .env.example) -replace '^POSTGRES_PASSWORD=$', "POSTGRES_PASSWORD=$(-join ((48..57)+(97..122) | Get-Random -Count 24 | % {[char]$_}))" -replace '^JWT_SIGNING_KEY=$', "JWT_SIGNING_KEY=$([Convert]::ToBase64String($key))" | Set-Content .env
+```
+
+Or by hand: `copy .env.example .env` and fill in `POSTGRES_PASSWORD` (letters and digits only) and
+`JWT_SIGNING_KEY` (random text of 32+ characters).
+
+Then, from the repository root, **one command**:
+
+```
+docker compose up --build -d
+```
+
+It starts `postgres` (with a health check and a named volume), then the one-shot `migrator` (the API
+image with `--migrate`: applies the EF Core migrations, seeds the demo tenants, exits), then `api`.
+The API is at **http://localhost:8080** (`/scalar` for the API reference, `/health`). Use
+`http://localhost:8080` as `@baseUrl` in `demo.http`.
+
+- Logs: `docker compose logs -f api` · status: `docker compose ps -a` (migrator shows `Exited (0)`)
+- Database GUI: PostgreSQL is on `localhost:5432`, database and user `advancedpcbuilder`, password from `.env`
+  (or `docker compose exec postgres psql -U advancedpcbuilder`)
+- Stop: `docker compose down` (data is kept) · reset the database: `docker compose down -v`
+- Statelessness: every response has the header `X-Instance-Id` (container host name). Log in, run
+  `docker compose up -d --force-recreate api`, and the same token still works on the new instance —
+  nothing about users or sessions is kept in the API's memory.
+
+## Run locally (SQLite, no Docker)
 
 From the repository root, once per machine, store a random JWT signing key (at least 32 characters)
 in .NET user-secrets (kept in your user profile, never in the repository):
@@ -84,20 +114,24 @@ before login existed has no `Users` table: delete it once (see "Reset the databa
 dotnet test
 ```
 
-Expected: **176 tests, all passing** — 111 in `AdvancedPCBuilder.Core.Tests` (rules, engine, power
+Expected: **192 tests, all passing** — 111 in `AdvancedPCBuilder.Core.Tests` (rules, engine, power
 calculator with the tenant policy, scenarios S1–S7, request validation, login, settings and catalog
-validation, total price) and 65 in `AdvancedPCBuilder.Api.Tests` (HTTP integration, login and tokens, tenant
-isolation, per-tenant settings, Admin-only catalog management, password hashing, demo page is served).
+validation, total price) and 81 in `AdvancedPCBuilder.Api.Tests` (HTTP integration, login and tokens, tenant
+isolation, per-tenant settings, Admin-only catalog management, password hashing, database provider from
+configuration, PostgreSQL migrations up to date, demo password setting, demo page is served).
 The tests use their own test signing key, so no user-secret is needed to run them. The API tests use their own temporary SQLite file per
-test class, so they never touch the demo database.
+test class, so they never touch the demo database, and they need neither Docker nor PostgreSQL.
 
 ## Configuration
 
-Everything is in `src/AdvancedPCBuilder.Api/appsettings.json`:
+Defaults are in `src/AdvancedPCBuilder.Api/appsettings.json`; any key can be overridden by an environment
+variable with `__` instead of `:` (e.g. `Database__Provider`). `docker-compose.yml` sets them from `.env`.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `ConnectionStrings:Default` | `Data Source=advancedpcbuilder.db` | SQLite file (relative to the working directory) |
+| `Database:Provider` | `Sqlite` (Docker: `Postgres`) | `Sqlite`: schema made by EnsureCreated on every start. `Postgres`: schema made by EF Core migrations, only when started with `--migrate` |
+| `ConnectionStrings:Default` | `Data Source=advancedpcbuilder.db` (Docker: `Host=postgres;…`) | SQLite file (relative to the working directory) or PostgreSQL connection string |
+| `Seed:DemoPassword` | `Demo123!` (env var `Seed__DemoPassword`, `.env` `DEMO_PASSWORD`) | Password of the 4 seeded users; used only when the database is first seeded |
 | `Jwt:SigningKey` | — (secret: user-secrets or env var `Jwt__SigningKey`) | HMAC-SHA256 key for login tokens, ≥ 32 bytes |
 | `Jwt:Issuer` / `Jwt:Audience` | `AdvancedPCBuilder` | Written into and checked in every token |
 | `Jwt:LifetimeMinutes` | 60 | How long a token is accepted |
@@ -107,7 +141,7 @@ Everything is in `src/AdvancedPCBuilder.Api/appsettings.json`:
 | `PowerEstimates:FanW` | 3 | Per fan (cooler fans + case fans), W |
 | `PowerEstimates:AioPumpW` | 5 | AIO pump, W |
 
-The app refuses to start if the connection string or the `PowerEstimates` section is missing
+The app refuses to start if the provider is unknown, the connection string or the `PowerEstimates` section is missing
 (otherwise every estimate would silently be 0 W). The power estimates are global, the same for every tenant.
 
 The PSU **safety margin** (`required = ⌈P × (100 + margin) / 100⌉`, seeded 20 %) and the R5
@@ -221,8 +255,11 @@ src/
     Domain/Compatibility/Rules/      one class per rule (R1 ... R8)
     Application/                     BuildRequest, BuildResolver (validation), CompatibilityCheckService,
                                      BuildService, ports IComponentCatalog / IBuildRepository / ITenantContext
-  AdvancedPCBuilder.Infrastructure/  EF Core + SQLite: AppDbContext (tenant filters + guard), entities,
-                                     EfComponentCatalog, EfBuildRepository, SeedData
+  AdvancedPCBuilder.Infrastructure/  EF Core (PostgreSQL or SQLite): AppDbContext (tenant filters + guard), entities,
+                                     EfComponentCatalog, EfBuildRepository, DatabaseOptions, DatabaseInitializer,
+                                     SeedData, Migrations/ (PostgreSQL)
+  AdvancedPCBuilder.Api/Dockerfile   multi-stage image (SDK build → ASP.NET runtime, non-root, port 8080)
+docker-compose.yml, .env.example     postgres + migrator + api; secrets only in the git-ignored .env
   AdvancedPCBuilder.Api/             Minimal API: Program.cs, Endpoints/, Contracts/ (JSON DTOs),
                                      Auth/ (JWT options + issuer), Tenancy/ (tenant from token), demo.http,
                                      wwwroot/index.html (demo page, plain HTML + JavaScript, no build step)
@@ -242,8 +279,6 @@ Dependencies point inward: Api → Infrastructure → Core, Api → Core. Core d
 
 See `docs/DECISIONS.md` for the reasons.
 
-- PostgreSQL (instead of SQLite) and EF Core migrations (instead of `EnsureCreated`)
-- Docker / docker compose launch
 - Redis cache and performance evidence (load tests)
 - React + TypeScript frontend
 - AI build generator

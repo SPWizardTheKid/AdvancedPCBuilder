@@ -73,15 +73,16 @@ Prerequisite (student): Docker Desktop (WSL2 backend) installed before Phase 3.
 - [x] Tests: policy 25 % → S1 432; settings validation; Builder PUT settings → 403, Admin → 200; techshop 25 % → techshop S1 432, pcmeistrai S1 414; pcmeistrai Admin PUT/DELETE `ts-` component → 404; Builder POST component → 403
 
 ### Phase 3 — PostgreSQL, migrations, containers, env config
-- [ ] Npgsql provider + EF Design; `AddInfrastructure(DatabaseOptions)` picks Npgsql/SQLite; initial Postgres migration + design-time factory; Postgres → `MigrateAsync()` + seed, SQLite → `EnsureCreated()` + seed
-- [ ] `--migrate` startup argument: migrate + seed and exit (one-shot `migrator` service)
-- [ ] `src/AdvancedPCBuilder.Api/Dockerfile` (multi-stage, non-root, port 8080), `.dockerignore`
-- [ ] `docker-compose.yml`: postgres (healthcheck, volume), redis, migrator, api (web added in Phase 5); env config; `.env.example` committed, `.env` git-ignored
-- [ ] Stateless demo: `docker compose up -d --scale api=2`, instance id visible per response, same token works on both
-- [ ] Tests stay on SQLite; test that the provider follows configuration
-- [ ] Demo password overridable by env var (`Seed__DemoPassword`, default `Demo123!`); `.env.example` documents it and `Jwt__SigningKey` (student decision, Phase 1 review). Setup must work on a fresh machine (the defence laptop)
+- [x] Npgsql provider + EF Design; `AddInfrastructure(DatabaseOptions)` picks Npgsql/SQLite; initial Postgres migration + design-time factory; Postgres → `MigrateAsync()` + seed, SQLite → `EnsureCreated()` + seed
+- [x] `--migrate` startup argument: migrate + seed and exit (one-shot `migrator` service)
+- [x] `src/AdvancedPCBuilder.Api/Dockerfile` (multi-stage, non-root, port 8080), `.dockerignore`
+- [x] `docker-compose.yml`: postgres (healthcheck, volume, host port 5432), migrator, api (redis moved to Phase 4, web added in Phase 5); env config; `.env.example` committed, `.env` git-ignored (README one-step PowerShell command creates it with random secrets)
+- [x] Stateless demo: instance id (`X-Instance-Id`) visible per response; same token works after `docker compose up -d --force-recreate api` (the `--scale api=2` demo moved to Phase 5, behind nginx — D19)
+- [x] Tests stay on SQLite; test that the provider follows configuration
+- [x] Demo password overridable by env var (`Seed__DemoPassword`, default `Demo123!`); `.env.example` documents it and `Jwt__SigningKey` (student decision, Phase 1 review). Setup must work on a fresh machine (the defence laptop)
 
 ### Phase 4 — Redis cache + performance test (main quality attribute)
+- [ ] `redis` service in compose (with health check; `api` depends on it) — moved from Phase 3
 - [ ] `CachedComponentCatalog` decorator (cache-aside, key `catalog:{tenantId}`), `CachedTenantSettingsStore` (key `settings:{tenantId}`); writes invalidate; registered only when `Cache:Enabled=true`
 - [ ] Tests with `MemoryDistributedCache`: hit/miss, invalidation, per-tenant keys
 - [ ] `perf/check-load.js` (k6): login per tenant in `setup()`, 500 VUs, random tenant + random valid 8–10 component build, thresholds p95 < 200 ms and 0 % failed
@@ -90,6 +91,7 @@ Prerequisite (student): Docker Desktop (WSL2 backend) installed before Phase 3.
 ### Phase 5 — React + TypeScript frontend
 - [ ] `frontend/` Vite + React + TS (strict): Login, Check (dropdowns with prices, quantities, fans, presets S1/S7/S7-fixed, result panel, total price, response ms), Saved builds, Settings (403 for Builder shown), AI panel (Phase 7)
 - [ ] Dev proxy to `http://localhost:5080`; `frontend/Dockerfile` (node build → nginx) + `nginx.conf` proxy `/api` → `api:8080`; `web` service in compose
+- [ ] Stateless demo moved from Phase 3: `docker compose up -d --scale api=2`, nginx spreads `/api` requests over both instances, `X-Instance-Id` alternates, same token works on both (the api host port 8080 then has to go: only nginx is published)
 - [ ] Remove `wwwroot/index.html` + `UiPageTests` (decision recorded)
 - [ ] `npm run build` green; click-through check
 

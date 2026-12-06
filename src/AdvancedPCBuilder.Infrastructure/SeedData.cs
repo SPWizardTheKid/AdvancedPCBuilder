@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AdvancedPCBuilder.Infrastructure;
 
 /// <summary>
-/// Creates the database and seeds 2 tenants (PSU policy 20 / 10) with their priced catalogs, one saved build and two users each
+/// Seeds 2 tenants (PSU policy 20 / 10) with their priced catalogs, one saved build and two users each
 /// (STAGE2_PLAN.md §4; same numbers as Core.Tests/Fixtures/TestComponents.cs).
 /// Each tenant is seeded through its OWN tenant-scoped <see cref="AppDbContext"/>, so seeding goes
 /// through the same query filters and SaveChanges guard as normal requests (no bypass).
@@ -21,9 +21,10 @@ public static class SeedData
     public static readonly Guid PcMeistraiBuildId = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
     /// <summary>
-    /// Password of every seeded demo user (admin@techshop, builder@techshop, admin@pcmeistrai, builder@pcmeistrai).
+    /// Default password of every seeded demo user (admin@techshop, builder@techshop, admin@pcmeistrai, builder@pcmeistrai).
     /// Public on purpose: it is printed in the README so anyone can try the demo (decision D15).
-    /// Only its PBKDF2 hash is stored in the database.
+    /// A deployment can choose another one with <c>Seed:DemoPassword</c> (env var <c>Seed__DemoPassword</c>);
+    /// it is used only when the users are first created. Only its PBKDF2 hash is stored in the database.
     /// </summary>
     public const string DemoPassword = "Demo123!";
 
@@ -31,16 +32,17 @@ public static class SeedData
     public const int SpecSafetyMarginPercent = 20;
     public const int SpecWarningHeadroomPercent = 10;
 
+    /// <summary>Seeds every tenant that does not exist yet. The schema must already exist (see <see cref="DatabaseInitializer"/>).</summary>
     public static async Task InitializeAsync(
         DbContextOptions<AppDbContext> options,
         CompatibilityEngine engine,
         IPasswordHasher passwordHasher,
+        string demoPassword,
         CancellationToken cancellationToken = default)
     {
         foreach (TenantSeed tenant in Tenants)
         {
             await using var db = new AppDbContext(options, new FixedTenantContext(tenant.Id));
-            await db.Database.EnsureCreatedAsync(cancellationToken);   // does nothing if the DB already exists
 
             if (await db.Tenants.AnyAsync(t => t.Id == tenant.Id, cancellationToken))
             {
@@ -72,7 +74,7 @@ public static class SeedData
                 {
                     Id = Guid.NewGuid(),
                     UserName = $"{role.ToLowerInvariant()}@{tenant.Id}",   // e.g. "builder@techshop"
-                    PasswordHash = passwordHasher.Hash(DemoPassword),
+                    PasswordHash = passwordHasher.Hash(demoPassword),
                     Role = role
                 });
             }

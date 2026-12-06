@@ -1,6 +1,7 @@
 # Demo requests for the defence. Open in VS Code with the "REST Client" extension
 # (or in Visual Studio / Rider) and click "Send Request" above each call.
-# Start the API first:  dotnet run --project src/AdvancedPCBuilder.Api
+# Start the API first:  dotnet run --project src/AdvancedPCBuilder.Api   (http://localhost:5080)
+#                   or:  docker compose up --build -d                     (set @baseUrl to http://localhost:8080)
 # Send the login requests L1, L2 (and L5 for requests 19+) first: the other requests use their tokens.
 
 @baseUrl = http://localhost:5080

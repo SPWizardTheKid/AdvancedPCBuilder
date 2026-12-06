@@ -11,18 +11,26 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 
+// "--migrate": prepare the database (migrations + seed) and exit. The one-shot "migrator" container runs this,
+// so API instances never race each other changing the schema when several of them start together.
+bool migrateOnly = args.Contains("--migrate");
+
 var builder = WebApplication.CreateBuilder(args);
 
-// ---- Configuration. Fail at startup instead of silently using 0 W estimates or a missing/weak JWT key. ----
-string connectionString = builder.Configuration.GetConnectionString("Default")
-    ?? throw new InvalidOperationException("Connection string 'Default' is missing in appsettings.json.");
+// ---- Configuration (appsettings.json, overridden by environment variables such as Database__Provider).
+// Fail at startup instead of silently using a wrong database, 0 W estimates or a missing/weak JWT key. ----
+DatabaseOptions database = DatabaseOptions.Parse(
+    builder.Configuration["Database:Provider"], builder.Configuration.GetConnectionString("Default"));
+string demoPassword = builder.Configuration["Seed:DemoPassword"] is { Length: > 0 } configuredPassword
+    ? configuredPassword
+    : SeedData.DemoPassword;
 PowerEstimates powerEstimates = builder.Configuration.GetSection("PowerEstimates").Get<PowerEstimates>()
     ?? throw new InvalidOperationException("Section 'PowerEstimates' is missing in appsettings.json.");
 JwtOptions jwtOptions = JwtOptions.FromConfiguration(builder.Configuration);
 
 // ---- Services ----
 builder.Services.AddCore(powerEstimates);
-builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddInfrastructure(database);
 
 // Login token: JwtTokenIssuer creates it, JwtBearer checks it on every request (signature, issuer, audience, expiry).
 builder.Services.AddSingleton(jwtOptions);
@@ -59,13 +67,23 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecu
 
 var app = builder.Build();
 
-// ---- Database: create the SQLite file and seed both tenants (catalogs, builds, users) on first start ----
-using (IServiceScope scope = app.Services.CreateScope())
+// ---- Database: create/upgrade the schema and seed both tenants (catalogs, builds, users) if they are missing.
+// SQLite (tests, local dotnet run): on every start. PostgreSQL: only in "--migrate" mode (the migrator container). ----
+if (migrateOnly || database.Provider == DatabaseProvider.Sqlite)
 {
-    var dbOptions = scope.ServiceProvider.GetRequiredService<DbContextOptions<AppDbContext>>();
-    var engine = scope.ServiceProvider.GetRequiredService<CompatibilityEngine>();
-    var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
-    await SeedData.InitializeAsync(dbOptions, engine, passwordHasher);
+    using IServiceScope scope = app.Services.CreateScope();
+    await DatabaseInitializer.InitializeAsync(
+        scope.ServiceProvider.GetRequiredService<DbContextOptions<AppDbContext>>(),
+        database.Provider,
+        scope.ServiceProvider.GetRequiredService<CompatibilityEngine>(),
+        scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
+        demoPassword);
+}
+
+if (migrateOnly)
+{
+    app.Logger.LogInformation("Database ({Provider}) migrated and seeded; exiting (--migrate).", database.Provider);
+    return;
 }
 
 // ---- HTTP pipeline ----
@@ -77,6 +95,13 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
         : StatusCodes.Status500InternalServerError
 });
 app.UseStatusCodePages();          // ProblemDetails body for empty 4xx/5xx responses (unknown route 404, 401, 403)
+// Stateless demo: every response names the instance (container host name) that served it, so with
+// "docker compose up --scale api=2" you can see one token being accepted by both instances.
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Instance-Id"] = Environment.MachineName;
+    await next(context);
+});
 app.UseDefaultFiles();             // "/" → wwwroot/index.html (the simple demo page)
 app.UseStaticFiles();              // serves files from wwwroot; no login needed for the page itself
 app.UseAuthentication();           // valid "Authorization: Bearer <token>" → HttpContext.User with its claims

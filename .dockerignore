@@ -1,0 +1,14 @@
+# Keep the Docker build context small and free of secrets and local databases.
+**/bin/
+**/obj/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/node_modules/
+.git/
+.vs/
+.vscode/
+.env
+docs/
+tests/
+perf/

@@ -1,0 +1,57 @@
+# The whole system with one command (after copying .env.example to .env and filling in its secrets):
+#   docker compose up --build -d
+# API: http://localhost:8080 (Scalar: /scalar). Stop: docker compose down (add -v to also delete the database).
+name: advancedpcbuilder
+
+# One image for "migrator" and "api": same code, same configuration (environment variables), different command.
+x-api: &api
+  build:
+    context: .
+    dockerfile: src/AdvancedPCBuilder.Api/Dockerfile
+  image: advancedpcbuilder-api
+  environment:
+    Database__Provider: Postgres
+    # "Gss Encryption Mode=Disable": no Kerberos on this network; stops Npgsql looking for a library the image lacks.
+    ConnectionStrings__Default: "Host=postgres;Port=5432;Database=advancedpcbuilder;Username=advancedpcbuilder;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)};Gss Encryption Mode=Disable"
+    Jwt__SigningKey: "${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env (see .env.example)}"
+    Seed__DemoPassword: "${DEMO_PASSWORD:-Demo123!}"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: advancedpcbuilder
+      POSTGRES_USER: advancedpcbuilder
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}"
+    ports:
+      - "5432:5432"   # for a database GUI on the host (user advancedpcbuilder, password from .env)
+    volumes:
+      - postgres-data:/var/lib/postgresql/data   # the data survives "docker compose down" (not "down -v")
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U advancedpcbuilder -d advancedpcbuilder"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # One-shot: applies EF Core migrations and seeds the demo tenants, then exits with code 0.
+  migrator:
+    <<: *api
+    command: ["--migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # The API keeps no state in memory; any number of instances can serve the same users and tokens.
+  api:
+    <<: *api
+    ports:
+      - "8080:8080"
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
