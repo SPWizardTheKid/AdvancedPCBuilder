@@ -28,7 +28,7 @@ h1 { font-size: 22px; margin: 0 0 8px; }
 h2 { font-size: 16px; margin: 0 0 12px; }
 section h2:not(:first-child) { margin-top: 24px; }
 label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 3px; }
-select, input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font: inherit; background: #fff; }
+select, input, textarea { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font: inherit; background: #fff; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 8px; align-items: center; }
 .storage-item { margin-top: 4px; }
 .storage-item span { font-size: 14px; overflow-wrap: anywhere; }
@@ -43,6 +43,11 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .Approved { background: var(--ok-bg); color: var(--ok); }
 .ApprovedWithWarnings { background: var(--warn-bg); color: var(--warn); }
 .Rejected { background: var(--err-bg); color: var(--err); }
+.Accepted { background: var(--ok-bg); color: var(--ok); }   /* AI generator result */
+.Failed { background: var(--err-bg); color: var(--err); }
+td.outcome-ok { color: var(--ok); font-weight: 600; }
+td.outcome-bad { color: var(--err); font-weight: 600; }
+ul.problems { margin: 0; padding-left: 18px; }
 .summary { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-bottom: 12px; }
 .muted { color: var(--muted); font-size: 13px; }
 .notice { background: var(--ok-bg); color: var(--ok); padding: 8px 12px; border-radius: 6px; }

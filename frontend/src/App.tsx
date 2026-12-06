@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import { createSend, type LoginResponse, type SavedBuild } from "./api";
+import { AiPage } from "./AiPage";
+import { createSend, type BuildRequest, type LoginResponse, type SavedBuild } from "./api";
 import { emptyForm, fromRequest, type BuildForm } from "./buildForm";
 import { CheckPage, type OpenedBuild } from "./CheckPage";
 import { LoginPage } from "./LoginPage";
@@ -7,12 +8,12 @@ import { SavedBuildsPage } from "./SavedBuildsPage";
 import { SettingsPage } from "./SettingsPage";
 import { clearSession, loadSession, saveSession } from "./session";
 
-type Page = "check" | "builds" | "settings";
+type Page = "check" | "builds" | "ai" | "settings";
 
 /**
- * The whole app: the login page until someone logs in, then a header with three pages.
+ * The whole app: the login page until someone logs in, then a header with four pages.
  * The check form lives here (not in CheckPage) so it survives switching pages and so a saved
- * build can be opened into it from the "Saved builds" page.
+ * build can be opened into it from the "Saved builds" and "AI generator" pages.
  */
 export default function App() {
   const [session, setSession] = useState<LoginResponse | null>(loadSession);
@@ -53,9 +54,17 @@ export default function App() {
     setPage("check");
   }
 
+  /** A build proposed by the AI generator: into the form as a new, unsaved build. */
+  function openGenerated(build: BuildRequest) {
+    setForm(fromRequest(build));
+    setOpenedBuild(null);
+    setPage("check");
+  }
+
   const tabs: { page: Page; title: string }[] = [
     { page: "check", title: "Check" },
     { page: "builds", title: "Saved builds" },
+    { page: "ai", title: "AI generator" },
     { page: "settings", title: "Settings" },
   ];
 
@@ -90,6 +99,7 @@ export default function App() {
         />
       )}
       {page === "builds" && <SavedBuildsPage send={send} onOpen={openBuild} />}
+      {page === "ai" && <AiPage send={send} onOpen={openGenerated} />}
       {page === "settings" && <SettingsPage send={send} role={session.role} />}
     </>
   );

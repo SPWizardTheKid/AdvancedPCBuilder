@@ -29,10 +29,22 @@ string demoPassword = builder.Configuration["Seed:DemoPassword"] is { Length: > 
 PowerEstimates powerEstimates = builder.Configuration.GetSection("PowerEstimates").Get<PowerEstimates>()
     ?? throw new InvalidOperationException("Section 'PowerEstimates' is missing in appsettings.json.");
 JwtOptions jwtOptions = JwtOptions.FromConfiguration(builder.Configuration);
+GeminiOptions gemini = GeminiOptions.Parse(
+    builder.Configuration["Ai:GeminiApiKey"], builder.Configuration["Ai:Model"], builder.Configuration["Ai:TimeoutSeconds"]);
+BuildGeneratorSettings generatorSettings = BuildGeneratorSettings.Parse(builder.Configuration["Ai:MaxAttempts"]);
 
 // ---- Services ----
-builder.Services.AddCore(powerEstimates);
+builder.Services.AddCore(powerEstimates, generatorSettings);
 builder.Services.AddInfrastructure(database, cache);
+
+// AI build generator: Gemini over HttpClient. IHttpClientFactory creates the HttpClient (reuses connections);
+// without an API key the client throws AiUnavailableException and POST /api/ai/generate answers 503.
+builder.Services.AddSingleton(gemini);
+builder.Services.AddHttpClient<IBuildSuggestionClient, GeminiBuildSuggestionClient>(client =>
+{
+    client.BaseAddress = new Uri(GeminiOptions.BaseAddress);
+    client.Timeout = TimeSpan.FromSeconds(gemini.TimeoutSeconds);
+});
 
 // Login token: JwtTokenIssuer creates it, JwtBearer checks it on every request (signature, issuer, audience, expiry).
 builder.Services.AddSingleton(jwtOptions);
@@ -119,6 +131,7 @@ api.MapCompatibilityEndpoints();
 api.MapComponentEndpoints();
 api.MapBuildEndpoints();
 api.MapTenantSettingsEndpoints();
+api.MapAiEndpoints();
 
 app.Run();
 

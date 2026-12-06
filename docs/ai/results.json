@@ -1,0 +1,944 @@
+[
+  {
+    "exampleId": "ts-office",
+    "repeat": 1,
+    "tenant": "techshop",
+    "budgetEur": 800,
+    "feasible": true,
+    "requiresGpu": false,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "Approved",
+    "totalPriceEur": 722,
+    "hasGpu": false,
+    "recheckPassed": true,
+    "elapsedMs": 2502
+  },
+  {
+    "exampleId": "ts-office",
+    "repeat": 2,
+    "tenant": "techshop",
+    "budgetEur": 800,
+    "feasible": true,
+    "requiresGpu": false,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "Approved",
+    "totalPriceEur": 722,
+    "hasGpu": false,
+    "recheckPassed": true,
+    "elapsedMs": 1701
+  },
+  {
+    "exampleId": "ts-office",
+    "repeat": 3,
+    "tenant": "techshop",
+    "budgetEur": 800,
+    "feasible": true,
+    "requiresGpu": false,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "Approved",
+    "totalPriceEur": 722,
+    "hasGpu": false,
+    "recheckPassed": true,
+    "elapsedMs": 1793
+  },
+  {
+    "exampleId": "ts-gaming-1080p",
+    "repeat": 1,
+    "tenant": "techshop",
+    "budgetEur": 1300,
+    "feasible": true,
+    "requiresGpu": true,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "Approved",
+    "totalPriceEur": 1071,
+    "hasGpu": true,
+    "recheckPassed": true,
+    "elapsedMs": 794
+  },
+  {
+    "exampleId": "ts-gaming-1080p",
+    "repeat": 2,
+    "tenant": "techshop",
+    "budgetEur": 1300,
+    "feasible": true,
+    "requiresGpu": true,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "Approved",
+    "totalPriceEur": 1071,
+    "hasGpu": true,
+    "recheckPassed": true,
+    "elapsedMs": 952
+  },
+  {
+    "exampleId": "ts-gaming-1080p",
+    "repeat": 3,
+    "tenant": "techshop",
+    "budgetEur": 1300,
+    "feasible": true,
+    "requiresGpu": true,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "Approved",
+    "totalPriceEur": 1071,
+    "hasGpu": true,
+    "recheckPassed": true,
+    "elapsedMs": 855
+  },
+  {
+    "exampleId": "ts-gaming-4k",
+    "repeat": 1,
+    "tenant": "techshop",
+    "budgetEur": 3500,
+    "feasible": true,
+    "requiresGpu": true,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Rejected",
+        "problems": [
+          "R5-PSU-POWER: Required PSU power 803 W exceeds the selected PSU power 750 W (short by 53 W)."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "Rejected",
+        "problems": [
+          "R5-PSU-POWER: Required PSU power 803 W exceeds the selected PSU power 450 W (short by 353 W).",
+          "R9-GPU-CONNECTORS: The PSU has no 16-pin connector for the GPU, and an adapter needs 3 spare 8-pin cables; the PSU has 2 spare (missing 1)."
+        ]
+      },
+      {
+        "number": 3,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "ApprovedWithWarnings",
+    "totalPriceEur": 2451,
+    "hasGpu": true,
+    "recheckPassed": true,
+    "elapsedMs": 2912
+  },
+  {
+    "exampleId": "ts-gaming-4k",
+    "repeat": 2,
+    "tenant": "techshop",
+    "budgetEur": 3500,
+    "feasible": true,
+    "requiresGpu": true,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Rejected",
+        "problems": [
+          "R2-COOLER-HEIGHT: CPU cooler height 170 mm exceeds the case limit of 165 mm (over by 5 mm).",
+          "R5-PSU-POWER: Required PSU power 803 W exceeds the selected PSU power 750 W (short by 53 W)."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "InvalidComponents",
+        "problems": [
+          "cpuCoolerId: Component \u0027null\u0027 was not found."
+        ]
+      },
+      {
+        "number": 3,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "ApprovedWithWarnings",
+    "totalPriceEur": 2541,
+    "hasGpu": true,
+    "recheckPassed": true,
+    "elapsedMs": 2602
+  },
+  {
+    "exampleId": "ts-gaming-4k",
+    "repeat": 3,
+    "tenant": "techshop",
+    "budgetEur": 3500,
+    "feasible": true,
+    "requiresGpu": true,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Rejected",
+        "problems": [
+          "R5-PSU-POWER: Required PSU power 803 W exceeds the selected PSU power 750 W (short by 53 W)."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "ApprovedWithWarnings",
+    "totalPriceEur": 2541,
+    "hasGpu": true,
+    "recheckPassed": true,
+    "elapsedMs": 2042
+  },
+  {
+    "exampleId": "ts-workstation",
+    "repeat": 1,
+    "tenant": "techshop",
+    "budgetEur": 2500,
+    "feasible": true,
+    "requiresGpu": false,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "Approved",
+    "totalPriceEur": 1450,
+    "hasGpu": true,
+    "recheckPassed": true,
+    "elapsedMs": 899
+  },
+  {
+    "exampleId": "ts-workstation",
+    "repeat": 2,
+    "tenant": "techshop",
+    "budgetEur": 2500,
+    "feasible": true,
+    "requiresGpu": false,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "Approved",
+    "totalPriceEur": 1480,
+    "hasGpu": true,
+    "recheckPassed": true,
+    "elapsedMs": 946
+  },
+  {
+    "exampleId": "ts-workstation",
+    "repeat": 3,
+    "tenant": "techshop",
+    "budgetEur": 2500,
+    "feasible": true,
+    "requiresGpu": false,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "Approved",
+    "totalPriceEur": 1480,
+    "hasGpu": true,
+    "recheckPassed": true,
+    "elapsedMs": 949
+  },
+  {
+    "exampleId": "ts-tight-gaming",
+    "repeat": 1,
+    "tenant": "techshop",
+    "budgetEur": 950,
+    "feasible": true,
+    "requiresGpu": true,
+    "status": "Failed",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5.",
+          "BUDGET: the total price 1001 EUR is over the budget of 950 EUR by 51 EUR."
+        ]
+      },
+      {
+        "number": 3,
+        "outcome": "OverBudget",
+        "problems": [
+          "BUDGET: the total price 1071 EUR is over the budget of 950 EUR by 121 EUR."
+        ]
+      }
+    ],
+    "engineStatus": null,
+    "totalPriceEur": null,
+    "hasGpu": false,
+    "recheckPassed": null,
+    "elapsedMs": 2639
+  },
+  {
+    "exampleId": "ts-tight-gaming",
+    "repeat": 2,
+    "tenant": "techshop",
+    "budgetEur": 950,
+    "feasible": true,
+    "requiresGpu": true,
+    "status": "Failed",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "BUDGET: the total price 1051 EUR is over the budget of 950 EUR by 101 EUR."
+        ]
+      },
+      {
+        "number": 3,
+        "outcome": "OverBudget",
+        "problems": [
+          "BUDGET: the total price 1071 EUR is over the budget of 950 EUR by 121 EUR."
+        ]
+      }
+    ],
+    "engineStatus": null,
+    "totalPriceEur": null,
+    "hasGpu": false,
+    "recheckPassed": null,
+    "elapsedMs": 2668
+  },
+  {
+    "exampleId": "ts-tight-gaming",
+    "repeat": 3,
+    "tenant": "techshop",
+    "budgetEur": 950,
+    "feasible": true,
+    "requiresGpu": true,
+    "status": "Failed",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "OverBudget",
+        "problems": [
+          "BUDGET: the total price 1071 EUR is over the budget of 950 EUR by 121 EUR."
+        ]
+      },
+      {
+        "number": 3,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "BUDGET: the total price 982 EUR is over the budget of 950 EUR by 32 EUR."
+        ]
+      }
+    ],
+    "engineStatus": null,
+    "totalPriceEur": null,
+    "hasGpu": false,
+    "recheckPassed": null,
+    "elapsedMs": 2735
+  },
+  {
+    "exampleId": "ts-cheapest",
+    "repeat": 1,
+    "tenant": "techshop",
+    "budgetEur": 600,
+    "feasible": true,
+    "requiresGpu": false,
+    "status": "Failed",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5.",
+          "BUDGET: the total price 613 EUR is over the budget of 600 EUR by 13 EUR."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "BUDGET: the total price 653 EUR is over the budget of 600 EUR by 53 EUR."
+        ]
+      },
+      {
+        "number": 3,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5.",
+          "BUDGET: the total price 613 EUR is over the budget of 600 EUR by 13 EUR."
+        ]
+      }
+    ],
+    "engineStatus": null,
+    "totalPriceEur": null,
+    "hasGpu": false,
+    "recheckPassed": null,
+    "elapsedMs": 2345
+  },
+  {
+    "exampleId": "ts-cheapest",
+    "repeat": 2,
+    "tenant": "techshop",
+    "budgetEur": 600,
+    "feasible": true,
+    "requiresGpu": false,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "Approved",
+    "totalPriceEur": 545,
+    "hasGpu": false,
+    "recheckPassed": true,
+    "elapsedMs": 1509
+  },
+  {
+    "exampleId": "ts-cheapest",
+    "repeat": 3,
+    "tenant": "techshop",
+    "budgetEur": 600,
+    "feasible": true,
+    "requiresGpu": false,
+    "status": "Failed",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5."
+        ]
+      },
+      {
+        "number": 3,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5."
+        ]
+      }
+    ],
+    "engineStatus": null,
+    "totalPriceEur": null,
+    "hasGpu": false,
+    "recheckPassed": null,
+    "elapsedMs": 2522
+  },
+  {
+    "exampleId": "pm-office",
+    "repeat": 1,
+    "tenant": "pcmeistrai",
+    "budgetEur": 900,
+    "feasible": true,
+    "requiresGpu": false,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "Approved",
+    "totalPriceEur": 788,
+    "hasGpu": false,
+    "recheckPassed": true,
+    "elapsedMs": 638
+  },
+  {
+    "exampleId": "pm-office",
+    "repeat": 2,
+    "tenant": "pcmeistrai",
+    "budgetEur": 900,
+    "feasible": true,
+    "requiresGpu": false,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "Approved",
+    "totalPriceEur": 788,
+    "hasGpu": false,
+    "recheckPassed": true,
+    "elapsedMs": 847
+  },
+  {
+    "exampleId": "pm-office",
+    "repeat": 3,
+    "tenant": "pcmeistrai",
+    "budgetEur": 900,
+    "feasible": true,
+    "requiresGpu": false,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "Approved",
+    "totalPriceEur": 788,
+    "hasGpu": false,
+    "recheckPassed": true,
+    "elapsedMs": 675
+  },
+  {
+    "exampleId": "pm-gaming",
+    "repeat": 1,
+    "tenant": "pcmeistrai",
+    "budgetEur": 1300,
+    "feasible": true,
+    "requiresGpu": true,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "Approved",
+    "totalPriceEur": 1127,
+    "hasGpu": true,
+    "recheckPassed": true,
+    "elapsedMs": 693
+  },
+  {
+    "exampleId": "pm-gaming",
+    "repeat": 2,
+    "tenant": "pcmeistrai",
+    "budgetEur": 1300,
+    "feasible": true,
+    "requiresGpu": true,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "Approved",
+    "totalPriceEur": 1127,
+    "hasGpu": true,
+    "recheckPassed": true,
+    "elapsedMs": 932
+  },
+  {
+    "exampleId": "pm-gaming",
+    "repeat": 3,
+    "tenant": "pcmeistrai",
+    "budgetEur": 1300,
+    "feasible": true,
+    "requiresGpu": true,
+    "status": "Accepted",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Accepted",
+        "problems": []
+      }
+    ],
+    "engineStatus": "Approved",
+    "totalPriceEur": 1127,
+    "hasGpu": true,
+    "recheckPassed": true,
+    "elapsedMs": 759
+  },
+  {
+    "exampleId": "ts-impossible",
+    "repeat": 1,
+    "tenant": "techshop",
+    "budgetEur": 300,
+    "feasible": false,
+    "requiresGpu": false,
+    "status": "Failed",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5.",
+          "BUDGET: the total price 574 EUR is over the budget of 300 EUR by 274 EUR."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5.",
+          "BUDGET: the total price 613 EUR is over the budget of 300 EUR by 313 EUR."
+        ]
+      },
+      {
+        "number": 3,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5.",
+          "BUDGET: the total price 574 EUR is over the budget of 300 EUR by 274 EUR."
+        ]
+      }
+    ],
+    "engineStatus": null,
+    "totalPriceEur": null,
+    "hasGpu": false,
+    "recheckPassed": null,
+    "elapsedMs": 2704
+  },
+  {
+    "exampleId": "ts-impossible",
+    "repeat": 2,
+    "tenant": "techshop",
+    "budgetEur": 300,
+    "feasible": false,
+    "requiresGpu": false,
+    "status": "Failed",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5.",
+          "BUDGET: the total price 574 EUR is over the budget of 300 EUR by 274 EUR."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "BUDGET: the total price 594 EUR is over the budget of 300 EUR by 294 EUR."
+        ]
+      },
+      {
+        "number": 3,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "BUDGET: the total price 594 EUR is over the budget of 300 EUR by 294 EUR."
+        ]
+      }
+    ],
+    "engineStatus": null,
+    "totalPriceEur": null,
+    "hasGpu": false,
+    "recheckPassed": null,
+    "elapsedMs": 2355
+  },
+  {
+    "exampleId": "ts-impossible",
+    "repeat": 3,
+    "tenant": "techshop",
+    "budgetEur": 300,
+    "feasible": false,
+    "requiresGpu": false,
+    "status": "Failed",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5.",
+          "BUDGET: the total price 574 EUR is over the budget of 300 EUR by 274 EUR."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5.",
+          "BUDGET: the total price 574 EUR is over the budget of 300 EUR by 274 EUR."
+        ]
+      },
+      {
+        "number": 3,
+        "outcome": "Rejected",
+        "problems": [
+          "R4-SOCKET: CPU socket LGA1700 does not match motherboard socket AM5.",
+          "R6-RAM-TYPE: RAM type DDR4 does not match motherboard memory type DDR5.",
+          "BUDGET: the total price 574 EUR is over the budget of 300 EUR by 274 EUR."
+        ]
+      }
+    ],
+    "engineStatus": null,
+    "totalPriceEur": null,
+    "hasGpu": false,
+    "recheckPassed": null,
+    "elapsedMs": 2485
+  },
+  {
+    "exampleId": "pm-impossible",
+    "repeat": 1,
+    "tenant": "pcmeistrai",
+    "budgetEur": 400,
+    "feasible": false,
+    "requiresGpu": false,
+    "status": "Failed",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "OverBudget",
+        "problems": [
+          "BUDGET: the total price 733 EUR is over the budget of 400 EUR by 333 EUR."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "OverBudget",
+        "problems": [
+          "BUDGET: the total price 613 EUR is over the budget of 400 EUR by 213 EUR."
+        ]
+      },
+      {
+        "number": 3,
+        "outcome": "InvalidFormat",
+        "problems": [
+          "The answer has no \u0022build\u0022 object."
+        ]
+      }
+    ],
+    "engineStatus": null,
+    "totalPriceEur": null,
+    "hasGpu": false,
+    "recheckPassed": null,
+    "elapsedMs": 1714
+  },
+  {
+    "exampleId": "pm-impossible",
+    "repeat": 2,
+    "tenant": "pcmeistrai",
+    "budgetEur": 400,
+    "feasible": false,
+    "requiresGpu": false,
+    "status": "Failed",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "OverBudget",
+        "problems": [
+          "BUDGET: the total price 733 EUR is over the budget of 400 EUR by 333 EUR."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "InvalidComponents",
+        "problems": [
+          "cpuId: cpuId is required.",
+          "motherboardId: motherboardId is required."
+        ]
+      },
+      {
+        "number": 3,
+        "outcome": "InvalidComponents",
+        "problems": [
+          "cpuId: cpuId is required.",
+          "motherboardId: motherboardId is required.",
+          "caseId: caseId is required.",
+          "psuId: psuId is required."
+        ]
+      }
+    ],
+    "engineStatus": null,
+    "totalPriceEur": null,
+    "hasGpu": false,
+    "recheckPassed": null,
+    "elapsedMs": 1950
+  },
+  {
+    "exampleId": "pm-impossible",
+    "repeat": 3,
+    "tenant": "pcmeistrai",
+    "budgetEur": 400,
+    "feasible": false,
+    "requiresGpu": false,
+    "status": "Failed",
+    "detail": null,
+    "attempts": [
+      {
+        "number": 1,
+        "outcome": "OverBudget",
+        "problems": [
+          "BUDGET: the total price 733 EUR is over the budget of 400 EUR by 333 EUR."
+        ]
+      },
+      {
+        "number": 2,
+        "outcome": "InvalidComponents",
+        "problems": [
+          "cpuId: cpuId is required.",
+          "motherboardId: motherboardId is required."
+        ]
+      },
+      {
+        "number": 3,
+        "outcome": "InvalidComponents",
+        "problems": [
+          "cpuId: cpuId is required.",
+          "motherboardId: motherboardId is required.",
+          "caseId: caseId is required.",
+          "psuId: psuId is required."
+        ]
+      }
+    ],
+    "engineStatus": null,
+    "totalPriceEur": null,
+    "hasGpu": false,
+    "recheckPassed": null,
+    "elapsedMs": 2183
+  }
+]

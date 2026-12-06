@@ -9,10 +9,12 @@ namespace AdvancedPCBuilder.Api;
 /// </summary>
 public static class CoreServices
 {
-    public static IServiceCollection AddCore(this IServiceCollection services, PowerEstimates estimates)
+    public static IServiceCollection AddCore(
+        this IServiceCollection services, PowerEstimates estimates, BuildGeneratorSettings generatorSettings)
     {
         // Global settings and stateless domain objects: one instance for the whole app.
         services.AddSingleton(estimates);
+        services.AddSingleton(generatorSettings);
         services.AddSingleton<PowerCalculator>();
 
         // The engine with the rule list from Core (CompatibilityRules). A new rule is added there,
@@ -30,6 +32,7 @@ public static class CoreServices
         services.AddScoped<AuthService>();
         services.AddScoped<TenantSettingsService>();
         services.AddScoped<ComponentCatalogService>();
+        services.AddScoped<BuildGeneratorService>();   // its IBuildSuggestionClient (Gemini) is registered in Program.cs
 
         return services;
     }

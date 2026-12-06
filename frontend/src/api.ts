@@ -77,6 +77,36 @@ export interface TenantSettings {
   warningHeadroomPercent: number;
 }
 
+/** Body of POST /api/ai/generate. */
+export interface GenerateBuildRequest {
+  purpose: string;
+  budgetEur: number;
+}
+
+export type GenerationStatus = "Accepted" | "Failed";
+export type AttemptOutcome = "Accepted" | "InvalidFormat" | "InvalidComponents" | "Rejected" | "OverBudget";
+
+/** One answer of the AI model and why the server did or did not accept it. */
+export interface GenerationAttempt {
+  number: number;
+  outcome: AttemptOutcome;
+  problems: string[];
+  answer: string;
+  build: BuildRequest | null;
+}
+
+/**
+ * POST /api/ai/generate answer. Accepted: the build and the engine's report of exactly that build.
+ * Failed: no build; the attempts say why each answer was not accepted.
+ */
+export interface GenerateBuildResponse {
+  status: GenerationStatus;
+  build: BuildRequest | null;
+  check: CheckResponse | null;
+  explanation: string | null;
+  attempts: GenerationAttempt[];
+}
+
 /** ProblemDetails (RFC 7807): the body of every 4xx/5xx answer. "errors" lists invalid fields (400). */
 export interface Problem {
   title?: string;

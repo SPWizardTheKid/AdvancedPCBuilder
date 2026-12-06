@@ -96,7 +96,12 @@ Then:
 dotnet run --project src/AdvancedPCBuilder.Api
 ```
 
-Without the key the app stops at startup with a message saying how to set it.
+Without the key the app stops at startup with a message saying how to set it. Optional, for the AI build generator
+(without it only `POST /api/ai/generate` answers 503):
+
+```
+dotnet user-secrets set Ai:GeminiApiKey "<your Gemini API key>" --project src/AdvancedPCBuilder.Api
+```
 
 Demo users (password **`Demo123!`** for all of them — a public demo password, see D15 in `docs/DECISIONS.md`):
 
@@ -132,12 +137,13 @@ before login existed has no `Users` table: delete it once (see "Reset the databa
 dotnet test
 ```
 
-Expected: **240 tests, all passing** — 127 in `AdvancedPCBuilder.Core.Tests` (rules incl. R9, engine, power
+Expected: **280 tests, all passing** — 147 in `AdvancedPCBuilder.Core.Tests` (rules incl. R9, engine, power
 calculator with the tenant policy, scenarios S1–S7, request validation, login, settings and catalog
-validation, total price) and 113 in `AdvancedPCBuilder.Api.Tests` (HTTP integration, login and tokens, tenant
+validation, total price, AI build generator with a scripted fake model) and 133 in `AdvancedPCBuilder.Api.Tests` (HTTP integration, login and tokens, tenant
 isolation, per-tenant settings, Admin-only catalog management, password hashing, database provider from
 configuration, PostgreSQL migrations up to date, demo password setting, cache decorators
-and cache invalidation through the API, rule R9 with seeded and Admin-entered connector data).
+and cache invalidation through the API, rule R9 with seeded and Admin-entered connector data, AI endpoint and Gemini client against fakes).
+No test calls the real Gemini.
 The tests use their own test signing key, so no user-secret is needed to run them. The API tests use their own temporary SQLite file per
 test class, so they never touch the demo database, and they need neither Docker, PostgreSQL nor Redis
 (the cache tests use an in-memory `IDistributedCache`).
@@ -160,6 +166,23 @@ on — and writes `docs/perf/no-cache.json`, `docs/perf/with-cache.json` and the
 **`docs/perf/RESULTS.md`** (machine and conditions, p50/p90/p95/p99, errors, verdict). A single run by hand:
 `docker compose --profile perf run --rm k6 run /perf/check-load.js`.
 
+## AI build generator (bonus)
+
+Page **AI generator** (or `POST /api/ai/generate { "purpose": "Gaming PC", "budgetEur": 1300 }`): Gemini proposes a build
+from the caller's shop catalog; the server checks every answer (JSON → the shop's IDs → compatibility engine → budget),
+sends the problems back to the model, and returns **Accepted** (an engine-checked build with its report) or **Failed**
+(no build; the reason for every answer), up to `Ai:MaxAttempts` answers. Needs `GEMINI_API_KEY` in `.env`
+(free key: https://aistudio.google.com/apikey); without it the endpoint answers 503 and everything else works.
+
+Evaluation on project examples (criteria K1–K4, every model answer's outcome), with the system running (about 20 min):
+
+```
+dotnet run --project tools/AdvancedPCBuilder.AiEval -- --repeat 3
+```
+
+It writes **`docs/ai/EVALUATION.md`** (generated) and `docs/ai/results.json`. Summary and interpretation of the runs
+(criteria K1–K4, why K2 was not reached, when the result can be trusted): **[`docs/ai/README.md`](docs/ai/README.md)**.
+
 ## Configuration
 
 Defaults are in `src/AdvancedPCBuilder.Api/appsettings.json`; any key can be overridden by an environment
@@ -180,6 +203,10 @@ variable with `__` instead of `:` (e.g. `Database__Provider`). `docker-compose.y
 | `PowerEstimates:M2SsdW` / `SataSsdW` / `HddW` | 8 / 5 / 10 | Per storage drive, W |
 | `PowerEstimates:FanW` | 3 | Per fan (cooler fans + case fans), W |
 | `PowerEstimates:AioPumpW` | 5 | AIO pump, W |
+| `Ai:GeminiApiKey` | — (secret: user-secrets or env var `Ai__GeminiApiKey`, `.env` `GEMINI_API_KEY`) | Gemini key of the AI build generator; empty → `/api/ai/generate` answers 503 |
+| `Ai:Model` | `gemini-3.5-flash-lite` (`.env` `GEMINI_MODEL`) | Gemini model (a fixed version, not a `-latest` alias) |
+| `Ai:MaxAttempts` | 3 | Model answers tried per request (1–5) |
+| `Ai:TimeoutSeconds` | 60 | Wait for one model answer (5–300 s) |
 
 The app refuses to start if the provider is unknown, the connection string or the `PowerEstimates` section is missing,
 `Cache:Enabled` is not `true`/`false`, or the cache is on without a Redis address
@@ -216,6 +243,7 @@ Missing, invalid, changed or expired token → **401**. Wrong user name or passw
 | POST | `/api/builds` | body `{ "name", "request" }` → 201 build with its report; 400 invalid |
 | PUT | `/api/builds/{id}` | 200 re-checked build / 404 / 400 |
 | DELETE | `/api/builds/{id}` | 204 / 404 |
+| POST | `/api/ai/generate` | body `{ "purpose", "budgetEur" }` → 200 `{ status: Accepted / Failed, build, check, explanation, attempts }`; 400 invalid; 503 AI not configured / unavailable |
 | GET | `/health` | 200 (no login needed) |
 
 Another tenant's ID always gives the same 404 as an ID that does not exist. The `specs` JSON of a
@@ -298,18 +326,20 @@ src/
                                      PowerCalculator, report types
     Domain/Compatibility/Rules/      one class per rule (R1 ... R8, R2b, R9)
     Application/                     BuildRequest, BuildResolver (validation), CompatibilityCheckService,
-                                     BuildService, ports IComponentCatalog / IBuildRepository / ITenantContext
+                                     BuildService, BuildGeneratorService + BuildPrompt (AI generator),
+                                     ports IComponentCatalog / IBuildRepository / ITenantContext / IBuildSuggestionClient
   AdvancedPCBuilder.Infrastructure/  EF Core (PostgreSQL or SQLite): AppDbContext (tenant filters + guard), entities,
                                      EfComponentCatalog, EfBuildRepository, DatabaseOptions, DatabaseInitializer,
                                      SeedData, Migrations/ (PostgreSQL), CacheOptions, CachedComponentCatalog +
-                                     CachedTenantSettingsStore (Redis cache decorators)
+                                     CachedTenantSettingsStore (Redis cache decorators), GeminiBuildSuggestionClient
   AdvancedPCBuilder.Api/Dockerfile   multi-stage image (SDK build → ASP.NET runtime, non-root, port 8080)
 docker-compose.yml, .env.example     postgres + redis + migrator + api + web (+ k6, profile perf); secrets only in the git-ignored .env
+tools/AdvancedPCBuilder.AiEval/      AI evaluation (HTTP client of the running system, examples.json → docs/ai/EVALUATION.md)
 perf/                                check-load.js (k6 load test), run-perf.ps1 (cache off + on → docs/perf/RESULTS.md)
   AdvancedPCBuilder.Api/             Minimal API: Program.cs, Endpoints/, Contracts/ (JSON DTOs),
                                      Auth/ (JWT options + issuer), Tenancy/ (tenant from token), demo.http
 frontend/                            React + TypeScript (Vite, strict), no UI library: src/api.ts (JSON types + fetch),
-                                     App.tsx (login state, pages), CheckPage, SavedBuildsPage, SettingsPage, LoginPage;
+                                     App.tsx (login state, pages), CheckPage, SavedBuildsPage, AiPage, SettingsPage, LoginPage;
                                      Dockerfile (Node build → nginx), nginx.conf (static files + /api round-robin)
 tests/
   AdvancedPCBuilder.Core.Tests/      pure unit tests: Rules/, Engine/, Scenarios/, Application/
@@ -323,8 +353,3 @@ docs/
 
 Dependencies point inward: Api → Infrastructure → Core, Api → Core. Core depends on nothing.
 
-## Stage 3 scope (deliberately not in this prototype)
-
-See `docs/DECISIONS.md` for the reasons.
-
-- AI build generator

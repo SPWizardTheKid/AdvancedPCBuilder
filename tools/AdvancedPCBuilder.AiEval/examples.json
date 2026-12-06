@@ -1,0 +1,12 @@
+[
+  { "id": "ts-office", "tenant": "techshop", "purpose": "Office PC for documents, e-mail and web browsing", "budgetEur": 800, "feasible": true },
+  { "id": "ts-gaming-1080p", "tenant": "techshop", "purpose": "Gaming PC for 1080p games", "budgetEur": 1300, "feasible": true, "requiresGpu": true },
+  { "id": "ts-gaming-4k", "tenant": "techshop", "purpose": "High-end 4K gaming PC with the strongest graphics card in the shop", "budgetEur": 3500, "feasible": true, "requiresGpu": true },
+  { "id": "ts-workstation", "tenant": "techshop", "purpose": "Video editing workstation: strong CPU, fast SSD for projects and a large HDD for archives", "budgetEur": 2500, "feasible": true },
+  { "id": "ts-tight-gaming", "tenant": "techshop", "purpose": "Gaming PC with a dedicated graphics card, as cheap as possible", "budgetEur": 950, "feasible": true, "requiresGpu": true },
+  { "id": "ts-cheapest", "tenant": "techshop", "purpose": "The cheapest PC that works", "budgetEur": 600, "feasible": true },
+  { "id": "pm-office", "tenant": "pcmeistrai", "purpose": "Office PC for an accountant", "budgetEur": 900, "feasible": true },
+  { "id": "pm-gaming", "tenant": "pcmeistrai", "purpose": "Gaming PC", "budgetEur": 1300, "feasible": true, "requiresGpu": true },
+  { "id": "ts-impossible", "tenant": "techshop", "purpose": "Gaming PC", "budgetEur": 300, "feasible": false },
+  { "id": "pm-impossible", "tenant": "pcmeistrai", "purpose": "Office PC", "budgetEur": 400, "feasible": false }
+]

@@ -50,6 +50,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         // Override appsettings.json / user-secrets before Program.cs reads them.
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
         builder.UseSetting("Jwt:SigningKey", TestSigningKey);
+        // Tests never call the real Gemini, even if a developer has a key in user-secrets:
+        // without a key the AI generator answers 503; tests that need a model replace it with a fake.
+        builder.UseSetting("Ai:GeminiApiKey", "");
     }
 
     /// <summary>Logs in through POST /api/auth/login and returns the response (token, tenant, role).</summary>

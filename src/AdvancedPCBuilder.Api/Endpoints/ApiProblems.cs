@@ -29,6 +29,13 @@ public static class ApiProblems
             title: "Conflict.",
             detail: detail);
 
+    /// <summary>503: the AI model cannot be used right now; the rest of the system works. The detail says why.</summary>
+    public static ProblemHttpResult AiUnavailable(string detail) =>
+        TypedResults.Problem(
+            statusCode: StatusCodes.Status503ServiceUnavailable,
+            title: "AI build generator unavailable.",
+            detail: detail);
+
     /// <summary>401 for a failed login. The same text for an unknown user and a wrong password.</summary>
     public static ProblemHttpResult LoginFailed() =>
         TypedResults.Problem(

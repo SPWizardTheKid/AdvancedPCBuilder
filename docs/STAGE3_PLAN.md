@@ -102,12 +102,12 @@ Prerequisite (student): Docker Desktop (WSL2 backend) installed before Phase 3.
 - [x] Evidence `docs/quality/extensibility.md`: `git diff --stat qa2-baseline..qa2-r9` shows no change to the engine, the 9 rule files or pre-existing tests; all tests green
 
 ### Phase 7 — AI build generator (Gemini, bonus)
-- [ ] Core/Application: `IBuildSuggestionClient` port; `BuildGeneratorService` (prompt with purpose, budget, tenant catalog; parse → resolver → budget check → engine; feedback + retry up to `Ai:MaxAttempts`; `Accepted` / `Failed` with per-attempt reasons; never returns an unchecked build)
-- [ ] Infrastructure: `GeminiBuildSuggestionClient` (HttpClient, JSON response mode, model + key from config); no key → 503
-- [ ] Api: `POST /api/ai/generate { purpose, budgetEur }`
-- [ ] Frontend: AI panel (purpose + budget → the accepted build with its report, or `Failed` with the per-attempt reasons; open the build in the check form) — moved from Phase 5
-- [ ] Tests with a fake client: valid; malformed JSON → retry; unknown/other-tenant ID → retry; Rejected → retry; over budget → retry; 3 bad → Failed
-- [ ] `tools/AdvancedPCBuilder.AiEval` + `docs/ai/EVALUATION.md` (criterion confirmed with the student in the phase review)
+- [x] Core/Application: `IBuildSuggestionClient` port; `BuildGeneratorService` (prompt with purpose, budget, tenant catalog; parse → resolver + engine (CompatibilityCheckService) → budget check; feedback + retry up to `Ai:MaxAttempts`; `Accepted` / `Failed` with per-attempt reasons; never returns an unchecked build)
+- [x] Infrastructure: `GeminiBuildSuggestionClient` (HttpClient, JSON response mode, model + key from config; default model gemini-3.5-flash-lite, student review); no key or Gemini failure → 503
+- [x] Api: `POST /api/ai/generate { purpose, budgetEur }`
+- [x] Frontend: AI panel (purpose + budget → the accepted build with its report, or `Failed` with the per-attempt reasons; open the build in the check form) — moved from Phase 5
+- [x] Tests with a fake client: valid; malformed JSON → retry; unknown/other-tenant ID → retry; Rejected → retry; over budget → retry; 3 bad → Failed
+- [x] `tools/AdvancedPCBuilder.AiEval` + `docs/ai/EVALUATION.md` (criteria K1–K4 confirmed with the student in the phase review)
 
 ### Phase 7b — Frontend visual polish (optional; the student decides after Phase 7)
 Done after Phase 7 so the AI panel is styled together with the rest, not twice. Not a grading criterion.

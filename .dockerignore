@@ -12,4 +12,5 @@
 docs/
 tests/
 perf/
+tools/
 frontend/
