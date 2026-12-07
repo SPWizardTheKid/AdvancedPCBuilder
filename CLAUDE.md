@@ -14,7 +14,7 @@ so simplicity and readability beat cleverness everywhere.
 - Implementation plan with phases and checkboxes: `docs/STAGE3_PLAN.md` (source of truth for what to build now).
 - Design spec (rules, formulas, scenarios, quality attribute): `docs/PSP_Kursinis_1etapas_v2.md` (Lithuanian; §3 core module, §4 quality attribute).
 - State after Stage 2: `docs/PROJECT_CONTEXT.md`. `docs/STAGE2_PLAN.md` is historical.
-- Architecture document template (filled in after implementation): `docs/III-uzduoties-architekturos-dokumento-sablonas.md`.
+- Architecture document (the Stage 3 template, filled in and renamed in Phase 9): `docs/ARCHITEKTUROS_DOKUMENTAS.md`.
 - Stage 3 deadline: **2026-12-14** (live defence). The Stage 2 tests must still run and pass at the defence.
 
 ## Tech stack (fixed — do not change without asking)

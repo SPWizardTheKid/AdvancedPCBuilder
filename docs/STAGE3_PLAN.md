@@ -13,7 +13,7 @@
 | Design in final system | 1 | One user action where the core engine works with a Stage 3 solution; justify the design (SOLID/pattern); where a small change goes + which test proves it | 2 (tenant PSU margin flows into the engine) |
 | Main quality attribute | 1.5 | Performance (Stage 1 §4): 500 concurrent checks, p95 < 200 ms, 0 % errors, with and without cache, reproducible | 4 |
 | SaaS operation & launch | 1.5 | Login; server checks read/modify rights even when IDs are changed; one role allowed / other denied; one tenant's setting changes only its behaviour; stateless API; containers start with ONE README command and read config from env vars | 1, 2, 3 |
-| Architecture doc & AI | 1 | Filled `III-uzduoties-architekturos-dokumento-sablonas.md` (after implementation) | 9 |
+| Architecture doc & AI | 1 | Filled template, renamed to `docs/ARCHITEKTUROS_DOKUMENTAS.md` (after implementation) | 9 |
 | Bonus (2 best, ≤ 2) | +2 | 2nd quality attribute = extensibility; AI build generator with evaluation + invalid-answer handling; cloud deploy maybe | 6, 7, 10 |
 
 Stage 2 tests must still run and pass at the defence (adapted to login, not deleted).
@@ -131,9 +131,10 @@ Done after Phase 7 so the AI panel is styled together with the rest, not twice. 
 - [x] DECISIONS complete; fresh-clone check (`docker compose up --build -d`, `dotnet test`, k6 run)
 
 ### Phase 9 — Architecture document (after implementation)
-- [ ] Fill `III-uzduoties-architekturos-dokumento-sablonas.md` from code, DECISIONS, AI_LOG, perf/AI results
-- [ ] Then rename the filled file (student decision, Phase 8 review: fill the template in place, then rename; the new
-      name is chosen in Phase 9) and update the links to it (README "Documents" table, anything else that names it)
+- [x] Fill `III-uzduoties-architekturos-dokumento-sablonas.md` from code, DECISIONS, AI_LOG, perf/AI results
+- [x] Then rename the filled file (student decision, Phase 8 review: fill the template in place, then rename; the new
+      name is chosen in Phase 9) and update the links to it (README "Documents" table, anything else that names it) —
+      renamed with `git mv` to `docs/ARCHITEKTUROS_DOKUMENTAS.md`; README and CLAUDE.md links updated
 
 ### Phase 10 — Cloud deployment (optional, decide after Phase 8)
 
