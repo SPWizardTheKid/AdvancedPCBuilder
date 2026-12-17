@@ -33,7 +33,8 @@ so simplicity and readability beat cleverness everywhere.
 
 Allowed NuGet packages: the ones already in the projects plus `Npgsql.EntityFrameworkCore.PostgreSQL`,
 `Microsoft.EntityFrameworkCore.Design`, `Microsoft.AspNetCore.Authentication.JwtBearer`,
-`Microsoft.Extensions.Caching.StackExchangeRedis`, `Microsoft.Data.Sqlite`.
+`Microsoft.Extensions.Caching.StackExchangeRedis`, `Microsoft.Data.Sqlite`,
+`Microsoft.Bcl.Cryptography` (only as the security pin of decision D27, stable 10.0.x).
 Allowed npm packages: `react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `typescript`, `@types/react`, `@types/react-dom`.
 **Ask before adding any other package.** Do NOT use: MediatR, AutoMapper, FluentValidation, FluentAssertions,
 generic repository libraries, CQRS frameworks, ASP.NET Identity UI, UI component kits, state-management libraries.

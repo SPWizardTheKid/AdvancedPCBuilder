@@ -853,3 +853,17 @@ Template:
 - How verified: every relative link in the document resolves to an existing file; every cited test name exists;
   numbers taken from `docs/perf/RESULTS.md`, `docs/ai/EVALUATION.md`, `docs/quality/extensibility.md` and the test
   sources; Stage 1 section numbers checked against `PSP_Kursinis_1etapas_v2.md`; no template placeholder left.
+
+## Maintenance — security advisory in a dependency (2026-12-17)
+- Situation: the build started reporting 4 × NU1903 (high-severity advisory GHSA-jhxf-6qff-p2jg) for
+  `Microsoft.Bcl.Cryptography` 10.0.2, a transitive dependency (`JwtBearer` → `Microsoft.IdentityModel.Tokens`), after
+  the advisory was published. The editor (VS Code) had added a **pre-release** `11.0.0-rc.3` reference to the API and
+  API test projects on its own; Claude Code pointed out that it was pre-release and not on the allowed list.
+- Student decision: remove the editor's change (`git restore` of both project files), then **pin the stable patched
+  version 10.0.16** in the API project and commit.
+- Claude Code checked the dependency path with `dotnet nuget why` and the available versions with
+  `dotnet package search`, tested the 10.0.16 pin before proposing it (0 warnings, 280/280), and added a comment in
+  `AdvancedPCBuilder.Api.csproj` explaining why the reference exists. Changed: `AdvancedPCBuilder.Api.csproj`,
+  DECISIONS D27, CLAUDE.md allowed packages. Kept: the API test project unchanged (it inherits the pinned version
+  through its project reference).
+- How verified: `dotnet build` 0 warnings, `dotnet test` 280/280 (147 Core + 133 Api).
